@@ -2,7 +2,8 @@ name: Hardware toolchain
 
 # Proves the generated Verilog is real hardware: it is compiled for every
 # example, cross-checked against the Python reference model in Icarus Verilog,
-# linted by Verilator and synthesised by Yosys.
+# linted by Verilator and synthesised by Yosys. The schematics drawn by
+# `py2verilog viz` are uploaded next to the Verilog.
 
 on:
   push:
@@ -47,6 +48,18 @@ jobs:
         with:
           name: generated-verilog
           path: build/verilog/
+      - name: Draw every example's schematic
+        run: |
+          mkdir -p build/schematics
+          for f in examples/*.py tests/fixtures/*.py; do
+            name=$(basename "$f" .py)
+            py2verilog viz "$f" -o "build/schematics/$name.html"
+            py2verilog viz "$f" -o "build/schematics/$name.svg"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: schematics
+          path: build/schematics/
 
   verify:
     name: Differential simulation (Icarus)

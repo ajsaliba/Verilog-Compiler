@@ -7,6 +7,18 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ## [Unreleased]
 
+### Added
+
+- **Schematic visualisation**: `py2verilog viz` draws the compiled circuit (ports,
+  operators, multiplexers, `always` blocks, registers with their clock/reset, memories
+  and submodule instances, wired net for net as in the generated Verilog). The default
+  output is a self-contained, offline HTML viewer with hierarchy navigation, net
+  highlighting, a details panel, search, zoom/pan, light/dark themes and the module's
+  Verilog; `--format svg|dot|json` writes a static SVG, Graphviz DOT or a JSON netlist.
+  Python API: `py2verilog.viz.render`, `build_schematic`, `layout`.
+- CI uploads every example's schematic as the `schematics` artifact and runs the DOT
+  export through Graphviz.
+
 ## [0.1.0] - 2026-10-19
 
 First release of **py2verilog**, a from-scratch compiler from a statically sized

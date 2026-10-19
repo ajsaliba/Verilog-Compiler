@@ -36,6 +36,10 @@
           - src/py2verilog/__main__.py
           - src/py2verilog/compiler.py
 
+"area: viz":
+  - changed-files:
+      - any-glob-to-any-file: src/py2verilog/viz/**
+
 "codegen change":
   - changed-files:
       - any-glob-to-any-file: tests/golden/**

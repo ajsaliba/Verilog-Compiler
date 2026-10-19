@@ -1,4 +1,4 @@
-"""Command-line interface: ``py2verilog compile|verify|ir``."""
+"""Command-line interface: ``py2verilog compile|verify|ir|viz``."""
 
 from __future__ import annotations
 
@@ -61,6 +61,32 @@ def cmd_ir(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_viz(args: argparse.Namespace) -> int:
+    from .viz import FORMATS, render
+
+    fmt = args.format
+    if fmt is None:
+        suffix = Path(args.output).suffix.lstrip(".").lower() if args.output else ""
+        suffix = {"htm": "html", "gv": "dot"}.get(suffix, suffix)
+        fmt = suffix if suffix in FORMATS else "html"
+    result = _compile(args)
+    text = render(result, fmt, module=args.module)
+    output = args.output
+    if output is None and (fmt == "html" or args.open):
+        # A page is useless on a terminal: write it to the current directory.
+        output = f"{Path(args.input).stem}_schematic.{fmt}"
+    if output is None:
+        sys.stdout.write(text)
+        return 0
+    Path(output).write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {output}", file=sys.stderr)
+    if args.open:
+        import webbrowser
+
+        webbrowser.open(Path(output).resolve().as_uri())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="py2verilog",
@@ -95,6 +121,27 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ir", help="print the intermediate representation (for debugging)")
     common(p)
     p.set_defaults(func=cmd_ir)
+
+    p = sub.add_parser(
+        "viz", help="draw the compiled circuit: cells, registers, instances and their nets"
+    )
+    common(p)
+    p.add_argument(
+        "-o",
+        "--output",
+        help="output file; html is written to <input>_schematic.html by default, "
+        "other formats to stdout",
+    )
+    p.add_argument(
+        "-f",
+        "--format",
+        choices=["html", "svg", "dot", "json"],
+        help="html (interactive, every module), svg (one module), dot (Graphviz) or json "
+        "(default: from the -o extension, else html)",
+    )
+    p.add_argument("--module", help="draw only this module (svg: default is the top module)")
+    p.add_argument("--open", action="store_true", help="open the result in a web browser")
+    p.set_defaults(func=cmd_viz)
     return parser
 
 

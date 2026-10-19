@@ -35,6 +35,10 @@ Check every node's annotated type (`:UInt[9]`, `:SInt[10]`). Ask: is this the ty
 the rules in `semantics.py` promise? Mixed signed/unsigned operands must show an
 explicit `cast<SInt[n+1]>` on the unsigned side.
 
+For structural bugs (wrong net feeding a port, a missing register, an instance wired
+to the wrong bits), `py2verilog viz minimal.py --open` draws the legalised IR; click
+the bad output to see its driver chain with widths and bit selects.
+
 ## 3. Check the sizing rules on the emitted line
 
 For the Verilog expression that drives the bad port, walk it with `ExprPrinter.emit(e, ctx, req)`:
