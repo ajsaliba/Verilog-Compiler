@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pytest:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(ruff check:*)",
+      "Bash(ruff format:*)",
+      "Bash(mypy:*)",
+      "Bash(py2verilog:*)",
+      "Bash(python -m py2verilog:*)",
+      "Bash(python scripts/update_golden.py)",
+      "Bash(iverilog:*)",
+      "Bash(vvp:*)",
+      "Bash(verilator --lint-only:*)",
+      "Bash(yosys -q -p:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ]
+  }
+}

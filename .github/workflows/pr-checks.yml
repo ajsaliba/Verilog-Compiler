@@ -1,0 +1,128 @@
+name: PR checks
+
+# Enforces the pull-request structure:
+#   * Conventional Commit title with a known scope, e.g. `feat(frontend): support while-free loops`
+#   * the description keeps the template's sections and fills them in
+#   * a `size/*` label reflecting the diff size
+#   * codegen changes must mention the golden-file update
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            test
+            docs
+            ci
+            build
+            chore
+            revert
+          scopes: |
+            frontend
+            ir
+            passes
+            backend
+            sim
+            cli
+            examples
+            docs
+            ci
+            claude
+            deps
+            release
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: |
+            The subject "{subject}" must start with a lowercase letter.
+
+  structure:
+    name: Description structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (pr.draft) { core.info('Draft PR: skipping structure check.'); return; }
+            if (pr.user.type === 'Bot') { core.info('Bot PR: skipping structure check.'); return; }
+            const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
+            const required = ['## Summary', '## Changes', '## Testing', '## Checklist'];
+            const problems = [];
+            for (const heading of required) {
+              const idx = body.indexOf(heading);
+              if (idx === -1) { problems.push(`missing section "${heading}"`); continue; }
+              const rest = body.slice(idx + heading.length);
+              const next = rest.search(/\n## /);
+              const content = (next === -1 ? rest : rest.slice(0, next)).trim();
+              if (content.length < 10) problems.push(`section "${heading}" is empty`);
+            }
+            const unchecked = (body.match(/- \[ \]/g) || []).length;
+            const checked = (body.match(/- \[x\]/gi) || []).length;
+            if (checked === 0 && unchecked > 0) problems.push('no checklist item is ticked');
+            if (problems.length) {
+              core.setFailed('PR description does not follow the template:\n- ' + problems.join('\n- ') +
+                '\nSee .github/PULL_REQUEST_TEMPLATE.md');
+            } else {
+              core.info(`Structure OK (${checked} checklist items ticked).`);
+            }
+
+  size:
+    name: Size label
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number, per_page: 100,
+            });
+            // Generated golden files and lock files do not count towards review size.
+            const counted = files.filter(f => !f.filename.startsWith('tests/golden/') && !f.filename.endsWith('.lock'));
+            const lines = counted.reduce((n, f) => n + f.additions + f.deletions, 0);
+            const size = lines < 10 ? 'XS' : lines < 100 ? 'S' : lines < 400 ? 'M' : lines < 1000 ? 'L' : 'XL';
+            const want = `size/${size}`;
+            const current = pr.labels.map(l => l.name).filter(n => n.startsWith('size/'));
+            for (const name of current.filter(n => n !== want)) {
+              await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name });
+            }
+            if (!current.includes(want)) {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: [want] });
+            }
+            core.info(`${lines} changed lines -> ${want}`);
+
+  codegen-note:
+    name: Codegen changes are explained
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number, per_page: 100,
+            });
+            const golden = files.filter(f => f.filename.startsWith('tests/golden/'));
+            if (golden.length === 0) return;
+            const body = pr.body || '';
+            if (!/- \[x\][^\n]*golden/i.test(body)) {
+              core.setFailed(`This PR changes ${golden.length} golden Verilog file(s). ` +
+                'Tick the "golden files reviewed" checklist item and explain the codegen change in the Summary.');
+            }

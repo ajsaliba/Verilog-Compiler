@@ -1,0 +1,7 @@
+# Default reviewers for everything in the repository.
+* @ajsaliba
+
+# Code generation changes deserve a careful second look.
+/src/py2verilog/backend/   @ajsaliba
+/src/py2verilog/semantics.py @ajsaliba
+/tests/golden/             @ajsaliba

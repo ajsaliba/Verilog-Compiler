@@ -1,0 +1,73 @@
+# Path-based labels applied to pull requests by .github/workflows/labeler.yml
+# (actions/labeler v5 syntax). Label names/colours live in .github/labels.yml.
+
+"area: frontend":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/py2verilog/frontend/**
+          - src/py2verilog/hdl.py
+          - src/py2verilog/semantics.py
+
+"area: ir":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/py2verilog/ir.py
+          - src/py2verilog/hwtypes.py
+          - src/py2verilog/irdump.py
+
+"area: passes":
+  - changed-files:
+      - any-glob-to-any-file: src/py2verilog/passes/**
+
+"area: backend":
+  - changed-files:
+      - any-glob-to-any-file: src/py2verilog/backend/**
+
+"area: simulator":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/py2verilog/sim.py
+          - src/py2verilog/verify.py
+
+"area: cli":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/py2verilog/cli.py
+          - src/py2verilog/__main__.py
+          - src/py2verilog/compiler.py
+
+"codegen change":
+  - changed-files:
+      - any-glob-to-any-file: tests/golden/**
+
+"examples":
+  - changed-files:
+      - any-glob-to-any-file: examples/**
+
+"tests":
+  - changed-files:
+      - any-glob-to-any-file:
+          - tests/**
+          - "!tests/golden/**"
+
+"documentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - docs/**
+
+"ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - scripts/**
+
+"claude":
+  - changed-files:
+      - any-glob-to-any-file:
+          - .claude/**
+          - CLAUDE.md
+
+"dependencies":
+  - changed-files:
+      - any-glob-to-any-file: pyproject.toml

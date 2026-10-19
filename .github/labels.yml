@@ -1,0 +1,94 @@
+# Labels as code, synced to the repository by .github/workflows/labels.yml.
+
+# Areas (applied automatically by the labeler)
+- name: "area: frontend"
+  color: "1d76db"
+  description: Python parsing, typing and lowering to IR
+- name: "area: ir"
+  color: "0e8a16"
+  description: Intermediate representation and hardware types
+- name: "area: passes"
+  color: "5319e7"
+  description: IR checks and transformations
+- name: "area: backend"
+  color: "b60205"
+  description: Verilog code generation
+- name: "area: simulator"
+  color: "fbca04"
+  description: IR simulator and differential verification
+- name: "area: cli"
+  color: "c5def5"
+  description: Command-line interface and pipeline
+- name: "codegen change"
+  color: "d93f0b"
+  description: Changes the generated Verilog (golden files updated)
+- name: examples
+  color: "bfd4f2"
+  description: Example hardware scripts
+- name: tests
+  color: "e4e669"
+  description: Test suite
+- name: documentation
+  color: "0075ca"
+  description: Docs and READMEs
+- name: ci
+  color: "ededed"
+  description: GitHub workflows and tooling scripts
+- name: claude
+  color: "d4c5f9"
+  description: Claude Code skills and settings
+- name: dependencies
+  color: "0366d6"
+  description: Dependency or packaging changes
+
+# Kinds (from PR titles / issue forms)
+- name: bug
+  color: "d73a4a"
+  description: Something is miscompiled or crashes
+- name: miscompile
+  color: "b60205"
+  description: Verilog behaves differently from the Python source
+- name: "language feature"
+  color: "a2eeef"
+  description: Support for a new Python construct
+- name: enhancement
+  color: "84b6eb"
+  description: Improvement to existing behaviour
+- name: refactor
+  color: "cfd3d7"
+  description: Internal restructuring without behaviour change
+- name: performance
+  color: "f9d0c4"
+  description: Faster compilation or better generated hardware
+- name: breaking
+  color: "000000"
+  description: Changes the DSL or CLI incompatibly
+- name: triage
+  color: "fef2c0"
+  description: Needs a maintainer to look at it
+- name: "good first issue"
+  color: "7057ff"
+  description: Good for newcomers
+- name: stale
+  color: "eeeeee"
+  description: No recent activity
+- name: pinned
+  color: "000000"
+  description: Never marked stale
+
+# Sizes (applied by .github/workflows/pr-checks.yml)
+- name: "size/XS"
+  color: "3cbf00"
+  description: "< 10 changed lines"
+- name: "size/S"
+  color: "5d9801"
+  description: "< 100 changed lines"
+- name: "size/M"
+  color: "7f7203"
+  description: "< 400 changed lines"
+- name: "size/L"
+  color: "a14c05"
+  description: "< 1000 changed lines"
+- name: "size/XL"
+  color: "c32607"
+  description: ">= 1000 changed lines"

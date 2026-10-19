@@ -1,0 +1,125 @@
+name: Hardware toolchain
+
+# Proves the generated Verilog is real hardware: it is compiled for every
+# example, cross-checked against the Python reference model in Icarus Verilog,
+# linted by Verilator and synthesised by Yosys.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "src/**"
+      - "examples/**"
+      - "tests/fixtures/**"
+      - "scripts/**"
+      - ".github/workflows/hardware.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1" # weekly, catches toolchain regressions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hw-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate Verilog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Compile every example
+        run: |
+          mkdir -p build/verilog
+          for f in examples/*.py tests/fixtures/*.py; do
+            name=$(basename "$f" .py)
+            py2verilog compile "$f" -o "build/verilog/$name.v" --line-comments
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-verilog
+          path: build/verilog/
+
+  verify:
+    name: Differential simulation (Icarus)
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
+      - run: pip install -e .
+      - name: py2verilog verify (2000 random cycles per module)
+        run: |
+          status=0
+          for f in examples/*.py tests/fixtures/*.py; do
+            echo "::group::$f"
+            py2verilog verify "$f" --cycles 2000 --seed "${{ github.run_number }}" --keep "build/tb/$(basename "$f" .py)" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failing-testbenches
+          path: build/tb/
+
+  lint:
+    name: Verilator lint
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: generated-verilog
+          path: verilog
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends verilator
+      - name: Lint
+        # Implicit width extension is how the generated code relies on Verilog's
+        # sizing rules, so WIDTH warnings are disabled; everything else is fatal.
+        run: |
+          status=0
+          for f in verilog/*.v; do
+            echo "::group::$f"
+            verilator --lint-only -Wall -Wno-WIDTH -Wno-UNUSEDSIGNAL -Wno-VARHIDDEN \
+              -Wno-DECLFILENAME -Wno-MULTITOP "$f" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  synth:
+    name: Yosys synthesis
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: generated-verilog
+          path: verilog
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends yosys
+      - name: Synthesise every module
+        run: |
+          status=0
+          for f in verilog/*.v; do
+            for top in $(grep -oP '^module \K\w+' "$f"); do
+              echo "::group::$top ($f)"
+              if yosys -q -p "read_verilog $f; synth -top $top; check -assert; stat" > "yosys_$top.log" 2>&1; then
+                grep -E 'Number of cells' "yosys_$top.log" | tail -1 || true
+              else
+                cat "yosys_$top.log"; status=1
+              fi
+              echo "::endgroup::"
+            done
+          done
+          exit $status

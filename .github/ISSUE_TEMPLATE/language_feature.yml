@@ -1,0 +1,32 @@
+name: Language feature
+description: Support a Python construct (or library idiom) that the compiler rejects today.
+labels: ["language feature", triage]
+body:
+  - type: textarea
+    id: python
+    attributes:
+      label: Python you want to write
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: verilog
+    attributes:
+      label: Hardware you expect it to become
+      description: Hand-written Verilog, or a description of the circuit.
+      render: verilog
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is it useful?
+      description: What design does it unlock? Is there a workaround today?
+    validations:
+      required: true
+  - type: checkboxes
+    id: semantics
+    attributes:
+      label: Semantics
+      options:
+        - label: I checked docs/language-reference.md and this is not supported yet
+          required: true
+        - label: The construct has a synthesizable meaning (bounded size, no dynamic allocation)

@@ -1,0 +1,55 @@
+name: Bug / miscompile
+description: The compiler crashes, rejects valid input, or emits Verilog that behaves differently from the Python.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The smaller the Python input, the faster we can fix it.
+        `py2verilog verify your_file.py` often pinpoints the failing module and cycle.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What goes wrong?
+      options:
+        - The Verilog simulates differently from the Python (miscompile)
+        - The compiler crashes with a Python traceback
+        - Valid input is rejected with a compile error
+        - The Verilog does not compile / lint / synthesise in my tool
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Minimal Python input
+      description: The smallest script that shows the problem.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Error message, traceback, generated Verilog or `py2verilog verify` output.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: py2verilog version
+      placeholder: "py2verilog --version"
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Simulator / synthesis tool and version (if relevant)
+      placeholder: "e.g. Icarus Verilog 12.0, Verilator 5.020, Vivado 2024.1"

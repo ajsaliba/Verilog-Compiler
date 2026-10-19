@@ -1,0 +1,102 @@
+name: Release
+
+# Push a tag like `v0.2.0` (matching the version in pyproject.toml) to build the
+# package, attach it and the compiled example Verilog to a GitHub release, and
+# optionally publish to PyPI (set repository variable PUBLISH_TO_PYPI=true and
+# configure PyPI trusted publishing for this workflow).
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          init=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('src/py2verilog/__init__.py').read()).group(1))")
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ] || [ "$init" != "$tag" ]; then
+            echo "::error::tag $tag != pyproject $version / __init__ $init"; exit 1
+          fi
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
+      - run: pip install -e ".[dev]" build
+      - name: Test before releasing
+        run: pytest -q
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            version=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          fi
+          mkdir -p notes
+          python scripts/release_notes.py "$version" -o notes/RELEASE_NOTES.md
+          cat notes/RELEASE_NOTES.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Compile examples
+        run: |
+          mkdir -p dist/examples
+          for f in examples/*.py; do py2verilog compile "$f" -o "dist/examples/$(basename "$f" .py).v"; done
+          tar -czf dist/example-verilog.tar.gz -C dist examples
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: notes/RELEASE_NOTES.md
+
+  github-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: notes
+      # The CHANGELOG section is the body; GitHub appends the PR list grouped by label.
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: py2verilog ${{ github.ref_name }}
+          body_path: notes/RELEASE_NOTES.md
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: dist/*
+
+  pypi:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') && vars.PUBLISH_TO_PYPI == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Keep only the Python distributions
+        run: rm -f dist/example-verilog.tar.gz
+      - uses: pypa/gh-action-pypi-publish@release/v1

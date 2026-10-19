@@ -1,0 +1,20 @@
+# Categories for GitHub's auto-generated release notes (by PR label).
+changelog:
+  exclude:
+    labels: [ci, claude]
+    authors: [dependabot]
+  categories:
+    - title: Breaking changes
+      labels: [breaking]
+    - title: New language features
+      labels: ["language feature"]
+    - title: Bug fixes
+      labels: [bug, miscompile]
+    - title: Code generation
+      labels: ["codegen change", "area: backend"]
+    - title: Improvements
+      labels: [enhancement, performance, "area: frontend", "area: passes", "area: simulator", "area: cli"]
+    - title: Documentation & examples
+      labels: [documentation, examples]
+    - title: Other changes
+      labels: ["*"]
