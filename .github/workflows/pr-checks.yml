@@ -41,6 +41,7 @@ jobs:
             backend
             sim
             cli
+            viz
             examples
             docs
             ci

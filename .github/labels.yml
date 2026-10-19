@@ -19,6 +19,9 @@
 - name: "area: cli"
   color: "c5def5"
   description: Command-line interface and pipeline
+- name: "area: viz"
+  color: "d4c5f9"
+  description: Schematic visualisation (py2verilog viz)
 - name: "codegen change"
   color: "d93f0b"
   description: Changes the generated Verilog (golden files updated)
