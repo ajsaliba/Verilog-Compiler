@@ -11,7 +11,8 @@ Python source ─▶ Program ─▶ Compiler ─▶ CombBody / ProcLowerer ─�
             ▼                                        ▼
        check (drivers)  ─▶  legalize (hoist part-selects)  ─▶  backend/verilog.py ─▶ .v
                                                      │
-                                                     └─▶ sim.py (reference model) ─▶ verify.py (iverilog)
+                                                     ├─▶ sim.py (reference model) ─▶ verify.py (iverilog)
+                                                     └─▶ viz/ (netlist ─▶ layout ─▶ html / svg / dot / json)
 ```
 
 | Module | Responsibility |
@@ -32,6 +33,9 @@ Python source ─▶ Program ─▶ Compiler ─▶ CombBody / ProcLowerer ─�
 | `backend/verilog.py` | Verilog-2005 printer and expression sizing |
 | `sim.py` | Cycle-based IR interpreter |
 | `verify.py` | Random vectors, testbench generation, Icarus driver |
+| `viz/netlist.py` | Legalised IR module → schematic: cells (ports, operators, muxes, blocks, registers, memories, instances) and nets |
+| `viz/layout.py` | Deterministic layered layout (cycle breaking, layering, dummy nodes, barycentre ordering, isotonic placement) |
+| `viz/svg.py`, `viz/html.py`, `viz/export.py` | SVG drawing, the self-contained interactive viewer, Graphviz DOT and JSON |
 
 ## The IR
 
@@ -123,3 +127,25 @@ output on every cycle. Registers and memories are zeroed at time 0 in both.
 
 The test suite runs this for every module in `examples/` and `tests/fixtures/`.
 `width_torture.py` exists only to exercise the sizing rules above.
+
+## Visualisation
+
+`viz/` reads the design after `legalize`, the same IR `backend/verilog.py` prints, so
+the drawing and the Verilog agree net for net. `netlist.build_schematic` walks one
+module:
+
+- continuous assignments are expanded operator by operator into cells; `Cast`s and
+  constant `Slice`/`Index` become annotations on the net (`[3:0]`), and constants are
+  tied to the pin they feed;
+- signal references are resolved lazily (all drivers are known only after every item
+  is visited), so aliases like `assign count = state` collapse onto one net named after
+  the signal each sink reads;
+- an `AlwaysComb` is one cell (reads → writes); an `AlwaysFF` is a next-state cell
+  feeding one register cell per written signal, with the clock and reset wired in, or
+  the memory cell for a written `Mem`;
+- an `Instance` is a cell whose pins are the child module's ports; instances are not
+  flattened.
+
+`layout.layout` places the cells (see [visualization.md](visualization.md#how-the-layout-works))
+and the renderers only draw. Edges with the same `key` (source cell and pin) form
+one net, which is what the viewer highlights.

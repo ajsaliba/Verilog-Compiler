@@ -58,6 +58,7 @@ py2verilog compile design.py --top Alu        # one module and what it instantia
 py2verilog compile design.py --line-comments  # annotate Verilog with Python line numbers
 py2verilog verify design.py --cycles 2000     # Verilog vs. Python semantics, in iverilog
 py2verilog ir design.py                       # dump the typed IR (compiler debugging)
+py2verilog viz design.py --open               # draw the compiled circuit (interactive HTML)
 ```
 
 From Python:
@@ -85,6 +86,26 @@ design.py:5:12: error: true division '/' has no hardware meaning
                ^
   hint: use integer division '//'
 ```
+
+## Seeing the circuit
+
+`py2verilog viz` draws what the compiler built: ports, operators, multiplexers,
+registers, memories and submodule instances, wired exactly as in the generated
+Verilog. The default output is a self-contained HTML page: hover to trace a net,
+click for details (widths, Python line, block code), double-click an instance to
+open it, and switch to the module's Verilog. It can also write a static SVG, Graphviz
+DOT or a JSON netlist.
+
+```sh
+py2verilog viz examples/ripple_carry.py              # -> ripple_carry_schematic.html
+py2verilog viz examples/counter.py -o counter.svg    # static drawing of the top module
+py2verilog viz design.py -f dot | dot -Tpng -o design.png
+```
+
+![Schematic of examples/ripple_carry.py](docs/images/ripple_carry.svg)
+
+The full guide (what each symbol means, viewer controls, the layout algorithm) is in
+[docs/visualization.md](docs/visualization.md).
 
 ## How Python maps to hardware
 
@@ -134,7 +155,8 @@ The generated Verilog for each one is checked in under [`tests/golden/`](tests/g
 
 ```text
 Python source ─ast─▶ frontend ──▶ typed IR ──▶ check ──▶ legalize ──▶ Verilog backend ──▶ .v
-                     (SSA + regions)            │                         ▲
+                     (SSA + regions)            │             │           ▲
+                                                │             └──▶ viz ──▶ schematic (html/svg/dot/json)
                                                 └──▶ IR simulator ── verify (iverilog) ┘
 ```
 
@@ -149,6 +171,8 @@ Python source ─ast─▶ frontend ──▶ typed IR ──▶ check ──▶
    context-dependent sizing compute the same value as the IR.
 4. **Simulator** (`src/py2verilog/sim.py`): executes the IR; `verify` checks the emitted
    Verilog against it under Icarus.
+5. **Visualiser** (`src/py2verilog/viz/`): turns the legalised IR into a netlist of
+   cells and nets, lays it out and draws it.
 
 More detail: [docs/architecture.md](docs/architecture.md).
 
@@ -164,7 +188,7 @@ python scripts/update_golden.py         # after an intentional codegen change; r
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, PR conventions and the
 GitHub automation. The repository also ships [Claude Code](https://claude.com/claude-code)
 skills in [`.claude/skills/`](.claude/skills) for adding language features, debugging
-miscompiles, verifying hardware, writing hardware modules and releasing.
+miscompiles, verifying hardware, visualising circuits, writing hardware modules and releasing.
 
 ## Limitations and roadmap
 

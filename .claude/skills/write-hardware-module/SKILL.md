@@ -74,6 +74,7 @@ class Accumulator(Module):
 ```sh
 py2verilog compile design.py -o design.v
 py2verilog verify design.py          # needs iverilog; see the verify-hardware skill
+py2verilog viz design.py --open      # look at the circuit; see the visualize-hardware skill
 ```
 
 When adding to `examples/`: give the module a docstring (it becomes a Verilog comment),
