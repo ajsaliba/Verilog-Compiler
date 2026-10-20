@@ -41,7 +41,7 @@ VERILOG_KEYWORDS = frozenset(
     trireg type typedef union unique unique0 unsigned until until_with untyped use uwire var
     vectored virtual void wait wait_order wand weak weak0 weak1 while wildcard wire with within
     wor xnor xor
-    """.split()
+    """.split()  # noqa: SIM905 - one readable block of keywords
 )
 
 _IDENT = re.compile(r"[^A-Za-z0-9_]")

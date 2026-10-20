@@ -221,3 +221,8 @@ export const IconFeather = icon(<><path d="M20 4c-8 0-13 5-14 14" /><path d="M4 
 export const IconMenu = icon(<path d="M4 7h16M4 12h16M4 17h16" />);
 export const IconClose = icon(<path d="M6 6l12 12M18 6 6 18" />);
 export const IconAlert = icon(<><path d="M12 3 2 20h20z" /><path d="M12 10v4m0 3h.01" /></>);
+export const IconPin = icon(<><path d="M9 3h6v5l2 3H7l2-3z" /><path d="M12 11v10" /></>);
+export const IconMonitor = icon(<><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M8 20h8m-4-4v4" /></>);
+export const IconSignal = icon(<><path d="M5 12a7 7 0 0 1 7-7m-4 7a4 4 0 0 1 4-4" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /><path d="M19 12a7 7 0 0 1-7 7m4-7a4 4 0 0 1-4 4" /></>);
+export const IconBus = icon(<><path d="M3 8h18M3 16h18" /><path d="M7 8v8m5-8v8m5-8v8" /></>);
+export const IconBulb = icon(<><path d="M9 18h6m-5 3h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>);

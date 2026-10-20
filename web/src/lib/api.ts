@@ -2,6 +2,8 @@ import type {
   CompileRequest,
   CompileResponse,
   InfoResponse,
+  PinsRequest,
+  PinsResponse,
   SchematicRequest,
   SchematicResponse,
   VerifyRequest,
@@ -37,4 +39,5 @@ export const api = {
     request<SchematicResponse>("/api/schematic", body, signal),
   verify: (body: VerifyRequest, signal?: AbortSignal) =>
     request<VerifyResponse>("/api/verify", body, signal),
+  pins: (body: PinsRequest, signal?: AbortSignal) => request<PinsResponse>("/api/pins", body, signal),
 };

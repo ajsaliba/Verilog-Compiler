@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
-import type { CompileSuccess, ModuleSummary, Port, VerifyResponse } from "../../../shared/api.ts";
+import { PIN_FORMATS, type CompileSuccess, type ModuleSummary, type PinFormat, type PinsResponse, type Port, type VerifyResponse } from "../../../shared/api.ts";
 import { highlightVerilog } from "../../lib/highlight.ts";
-import { Badge, Button, CodeView, IconPlay, IconShield, Spinner, cx } from "../ui.tsx";
+import { Badge, Button, CodeView, CopyButton, IconDownload, IconPin, IconPlay, IconShield, Spinner, Tabs, cx } from "../ui.tsx";
 
 const plain = (text: string) => [{ kind: "plain" as const, text }];
 
@@ -44,11 +44,11 @@ export function SchematicPane({ html, loading, error }: { html?: string; loading
 
 /* --- Modules -------------------------------------------------------------------- */
 
-function PortRow({ port, dir }: { port: Port; dir: "in" | "out" }) {
+function PortRow({ port, dir }: { port: Port; dir: "in" | "out" | "io" }) {
   return (
     <li className="flex items-center justify-between gap-3 py-1.5 font-mono text-[12.5px]">
       <span className="flex items-center gap-2">
-        <span className={cx("w-7 text-[10px] font-semibold uppercase", dir === "in" ? "text-sea" : "text-accent")}>{dir}</span>
+        <span className={cx("w-7 text-[10px] font-semibold uppercase", dir === "in" ? "text-sea" : dir === "out" ? "text-accent" : "text-fg-2")}>{dir}</span>
         <span>{port.name}</span>
         {port.role !== "data" && <Badge>{port.role}</Badge>}
       </span>
@@ -64,7 +64,13 @@ function ModuleCard({ m, onGoto }: { m: ModuleSummary; onGoto: (line: number) =>
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-mono text-[15px] font-semibold">{m.name}</h3>
         {m.top && <Badge tone="accent">top</Badge>}
-        {m.registers.length > 0 ? <Badge tone="sea">sequential</Badge> : <Badge>combinational</Badge>}
+        {m.extern ? (
+          <Badge>{m.model ? "extern · model" : "extern"}</Badge>
+        ) : m.registers.length > 0 ? (
+          <Badge tone="sea">sequential</Badge>
+        ) : (
+          <Badge>combinational</Badge>
+        )}
         {m.line && (
           <button type="button" onClick={() => onGoto(m.line!)} className="ml-auto cursor-pointer font-mono text-[11px] text-muted hover:text-accent">
             line {m.line} →
@@ -75,7 +81,7 @@ function ModuleCard({ m, onGoto }: { m: ModuleSummary; onGoto: (line: number) =>
       <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
         {[
           ["in", `${bits(m.inputs)}b`],
-          ["out", `${bits(m.outputs)}b`],
+          ["out", `${bits(m.outputs) + bits(m.inouts)}b`],
           ["regs", m.registers.length],
           ["inst", m.instances.length],
         ].map(([k, v]) => (
@@ -88,7 +94,13 @@ function ModuleCard({ m, onGoto }: { m: ModuleSummary; onGoto: (line: number) =>
       <ul className="mt-4 divide-y divide-line">
         {m.inputs.map((p) => <PortRow key={p.name} port={p} dir="in" />)}
         {m.outputs.map((p) => <PortRow key={p.name} port={p} dir="out" />)}
+        {m.inouts.map((p) => <PortRow key={p.name} port={p} dir="io" />)}
       </ul>
+      {Object.keys(m.params).length > 0 && (
+        <p className="mt-3 font-mono text-[11.5px] leading-5 text-muted">
+          #({Object.entries(m.params).map(([k, v]) => `${k}=${typeof v === "string" && !/^\d+'h/.test(v) ? `"${v}"` : v}`).join(", ")})
+        </p>
+      )}
       {(m.registers.length > 0 || m.memories.length > 0 || m.instances.length > 0) && (
         <div className="mt-4 flex flex-wrap gap-1.5">
           {m.registers.map((r) => <Badge key={`r-${r}`} tone="sea">reg {r}</Badge>)}
@@ -174,13 +186,17 @@ export function VerifyPane({
       {result?.results && result.results.length > 0 && (
         <ul className="mt-6 space-y-2">
           {result.results.map((r) => (
-            <li key={r.module} className={cx("rounded-lg border p-3.5", r.ok ? "border-sea/40 bg-sea-soft" : "border-danger/40 bg-danger-soft")}>
+            <li
+              key={r.module}
+              className={cx("rounded-lg border p-3.5", r.skipped ? "border-line bg-surface" : r.ok ? "border-sea/40 bg-sea-soft" : "border-danger/40 bg-danger-soft")}
+            >
               <div className="flex items-center justify-between gap-3 font-mono text-sm">
                 <span className="font-semibold">{r.module}</span>
-                <span className={r.ok ? "text-sea" : "text-danger"}>
-                  {r.ok ? "✓ pass" : "✗ mismatch"} · {r.cycles} cycles
+                <span className={r.skipped ? "text-muted" : r.ok ? "text-sea" : "text-danger"}>
+                  {r.skipped ? "– skipped" : r.ok ? `✓ pass · ${r.cycles} cycles` : `✗ mismatch · ${r.cycles} cycles`}
                 </span>
               </div>
+              {r.skipped && <p className="mt-1.5 text-sm text-muted">{r.skipped}</p>}
               {!r.ok && (
                 <pre className="mt-3 max-h-56 overflow-auto rounded-md bg-page/70 p-3 font-mono text-[11.5px] leading-5 text-fg-2 scrollbar-thin">
                   {(r.mismatches.length ? r.mismatches : [r.log]).join("\n")}
@@ -192,4 +208,92 @@ export function VerifyPane({
       )}
     </div>
   );
+}
+
+/* --- Pins ----------------------------------------------------------------------- */
+
+const FORMAT_TOOLS: Record<PinFormat, string> = {
+  xdc: "AMD/Xilinx Vivado",
+  pcf: "iCE40 · nextpnr / icestorm",
+  lpf: "ECP5 · nextpnr / Diamond",
+  cst: "Gowin EDA / nextpnr",
+  qsf: "Intel Quartus",
+  sdc: "clock constraints",
+};
+
+export function PinsPane({
+  format,
+  onFormat,
+  result,
+  loading,
+  error,
+  top,
+}: {
+  format: PinFormat;
+  onFormat: (f: PinFormat) => void;
+  result?: PinsResponse;
+  loading: boolean;
+  error?: string;
+  top: string;
+}) {
+  const ok = result?.ok ? result : null;
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+        <Tabs label="Constraints format" value={format} onChange={onFormat} items={PIN_FORMATS.map((f) => ({ id: f, label: `.${f}` }))} className="min-w-0" />
+        <span className="hidden font-mono text-[11px] text-muted md:inline">{FORMAT_TOOLS[format]}</span>
+        <span className="ml-auto flex items-center">
+          {loading && <Spinner className="mr-2" />}
+          {ok && <CopyButton text={ok.text} />}
+          {ok && (
+            <Button size="sm" variant="quiet" onClick={() => download(`${top}.${format}`, ok.text)} aria-label={`Download .${format}`}>
+              <IconDownload /> <span className="hidden sm:inline">.{format}</span>
+            </Button>
+          )}
+        </span>
+      </div>
+      <div className="min-h-0 flex-1">
+        {error ? (
+          <Empty>{error}</Empty>
+        ) : result && !result.ok ? (
+          <div className="grid h-full place-items-center p-8">
+            <div className="max-w-md text-center">
+              <span className="mx-auto grid size-9 place-items-center rounded-lg border border-accent-line bg-accent-soft text-accent">
+                <IconPin />
+              </span>
+              <p className="mt-4 text-sm font-semibold">{result.error.message}</p>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                Map the top module&apos;s ports to package pins with a <code className="font-mono text-fg-2">PINS</code> table; py2verilog
+                writes the constraints file of each vendor toolchain from it.
+              </p>
+              <pre className="mt-4 overflow-x-auto rounded-lg border border-line bg-surface p-3 text-left font-mono text-[11.5px] leading-5 text-fg-2 scrollbar-thin">{`PINS = {
+    "clk": pin("W5", clock_mhz=100),
+    "led": pin(["U16", "E19"], io="LVCMOS33"),
+}`}</pre>
+            </div>
+          </div>
+        ) : ok ? (
+          <div className="flex h-full flex-col">
+            {ok.unassigned.length > 0 && (
+              <p className="border-b border-line px-4 py-2 font-mono text-[11.5px] text-accent">ports without a pin: {ok.unassigned.join(", ")}</p>
+            )}
+            <CodeView code={ok.text} highlight={plain} className="min-h-0 flex-1 py-4 text-fg-2" />
+          </div>
+        ) : (
+          <Empty>
+            <span className="inline-flex items-center gap-2">
+              <Spinner /> Generating constraints…
+            </span>
+          </Empty>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
