@@ -1,0 +1,60 @@
+---
+name: web-ui
+description: Run, change or debug the py2verilog browser playground in web/ — the TypeScript Node.js/Express server, the Python JSON bridge (server/bridge.py) and the React + Tailwind CSS UI styled after openclaw.ai. Use when asked to start the UI/playground/web app, add a field or endpoint to its API, change its look, or when a web CI job fails.
+---
+
+# The web UI (`web/`)
+
+Guide for users: `docs/web-ui.md`. This skill is the maintainer's loop.
+
+## Run it
+
+```sh
+pip install -e .                       # repo root; or rely on .venv + src/ on PYTHONPATH
+cd web && npm ci
+npm run dev                            # Vite middleware + API, http://localhost:8765, hot reload
+npm run build && npm start             # production: serves web/dist/
+```
+
+Windows: set `PY2VERILOG_TOOLS=C:\msys64\ucrt64\bin` before starting so `/api/verify`
+finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.venv`).
+
+## Where things are
+
+| Change | Files |
+| --- | --- |
+| What the compiler returns | `server/bridge.py` (actions `info compile schematic verify`) → `shared/api.ts` |
+| Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
+| Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
+| Playground behaviour | `src/components/playground/Playground.tsx`, `Editor.tsx`, `Panes.tsx` |
+| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx`, `Topbar.tsx`, `Footer.tsx` |
+| Colours, fonts, themes | `src/index.css` (`:root` tokens, light overrides twice, `@theme inline`) |
+| Syntax colours | `src/lib/highlight.ts` + `.tok-*` classes in `index.css` |
+
+Rules:
+- The Python package must not import or depend on `web/`. New compiler data goes through
+  `bridge.py`; keep its fields and `shared/api.ts` in sync (`npm run typecheck` checks the
+  TypeScript side, `ruff`/`mypy` the bridge).
+- Compile errors are data (`{ok: false, error}`), not HTTP errors. HTTP 400 is only for a
+  malformed request (bridge exits 2).
+- Design language (keep it consistent): tokens from openclaw.ai — ink `#101012`/paper
+  `#f6f5f3`, coral accent `#f5654a`/`#d84a31`, sea `#4fc8ae`/`#14806e`; mono uppercase
+  `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
+  `border-line` cards, mono buttons (`Button`/`LinkButton` in `components/ui.tsx`).
+  No CDN fonts or scripts. Ligatures stay off for code.
+- The editor is a transparent `<textarea>` over a highlighted `<pre>` in one scroll
+  container; both must use the same `METRICS` classes or the caret drifts.
+
+## Check
+
+```sh
+cd web
+npm run typecheck && npm test && npm run build
+```
+
+`npm test` includes an integration suite that runs the real compiler (skipped only if
+`py2verilog` is not importable). For visual changes, start the server and screenshot it
+with headless Chrome, at desktop width and with mobile emulation (CDP
+`Emulation.setDeviceMetricsOverride` at 390 px; `--window-size` alone cannot go below
+~500 px), in both themes, and confirm `document.documentElement.scrollWidth` equals the
+viewport width. Regenerate `docs/images/web-ui.png` when the playground's look changes.

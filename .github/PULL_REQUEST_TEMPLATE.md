@@ -1,6 +1,6 @@
 <!--
 Title: use a Conventional Commit, e.g. `feat(frontend): support tuple returns from helpers`.
-Scopes: frontend, ir, passes, backend, sim, cli, viz, examples, docs, ci, claude, deps, release.
+Scopes: frontend, ir, passes, backend, sim, cli, viz, web, examples, docs, ci, claude, deps, release.
 The "PR checks" workflow validates the title and that every section below is filled in.
 -->
 

@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+/* Design tokens follow openclaw.ai: ink/paper neutrals, a coral accent and a sea-green
+   secondary. Dark is the default; [data-theme] overrides the system preference. */
+:root {
+  --bg-page: #101012;
+  --bg-surface: #19191c;
+  --bg-elevated: #202024;
+  --bg-recessed: #0b0b0d;
+  --text-primary: #ededed;
+  --text-secondary: #bcbcc4;
+  --text-muted: #9a9aa2;
+  --border-subtle: #9a9aa22e;
+  --border-strong: #ededed47;
+  --accent: #f5654a;
+  --accent-hover: #e05540;
+  --accent-deep: #b23a28;
+  --accent-soft: #f5654a24;
+  --accent-border: #f5654a66;
+  --sea: #4fc8ae;
+  --sea-deep: #2fa48d;
+  --sea-soft: #4fc8ae1f;
+  --on-accent: #101012;
+  --grid-dot: #ededed17;
+  --danger: #ff6b6b;
+  --danger-soft: #ff6b6b1f;
+  --tok-keyword: #f5654a;
+  --tok-type: #4fc8ae;
+  --tok-string: #e8c07d;
+  --tok-number: #c3a6ff;
+  --tok-comment: #6f6f78;
+  --tok-function: #ededed;
+  --tok-decorator: #f0a35e;
+  --shadow-lg: 0 24px 48px -12px #0000006b;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg-page: #f6f5f3;
+    --bg-surface: #eceae6;
+    --bg-elevated: #ffffff;
+    --bg-recessed: #e6e4df;
+    --text-primary: #17171a;
+    --text-secondary: #46464e;
+    --text-muted: #63636c;
+    --border-subtle: #17171a24;
+    --border-strong: #17171a52;
+    --accent: #d84a31;
+    --accent-hover: #c24028;
+    --accent-deep: #9c3222;
+    --accent-soft: #d84a311f;
+    --accent-border: #d84a316b;
+    --sea: #14806e;
+    --sea-deep: #0f6355;
+    --sea-soft: #14806e1a;
+    --on-accent: #ffffff;
+    --grid-dot: #17171a1f;
+    --danger: #c92a2a;
+    --danger-soft: #c92a2a14;
+    --tok-keyword: #c24028;
+    --tok-type: #0f6355;
+    --tok-string: #8a5a00;
+    --tok-number: #6741d9;
+    --tok-comment: #8a8a92;
+    --tok-function: #17171a;
+    --tok-decorator: #b4540a;
+    --shadow-lg: 0 24px 48px -12px #17171a33;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg-page: #f6f5f3;
+  --bg-surface: #eceae6;
+  --bg-elevated: #ffffff;
+  --bg-recessed: #e6e4df;
+  --text-primary: #17171a;
+  --text-secondary: #46464e;
+  --text-muted: #63636c;
+  --border-subtle: #17171a24;
+  --border-strong: #17171a52;
+  --accent: #d84a31;
+  --accent-hover: #c24028;
+  --accent-deep: #9c3222;
+  --accent-soft: #d84a311f;
+  --accent-border: #d84a316b;
+  --sea: #14806e;
+  --sea-deep: #0f6355;
+  --sea-soft: #14806e1a;
+  --on-accent: #ffffff;
+  --grid-dot: #17171a1f;
+  --danger: #c92a2a;
+  --danger-soft: #c92a2a14;
+  --tok-keyword: #c24028;
+  --tok-type: #0f6355;
+  --tok-string: #8a5a00;
+  --tok-number: #6741d9;
+  --tok-comment: #8a8a92;
+  --tok-function: #17171a;
+  --tok-decorator: #b4540a;
+  --shadow-lg: 0 24px 48px -12px #17171a33;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-recessed: var(--bg-recessed);
+  --color-fg: var(--text-primary);
+  --color-fg-2: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-border);
+  --color-sea: var(--sea);
+  --color-sea-deep: var(--sea-deep);
+  --color-sea-soft: var(--sea-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --shadow-panel: var(--shadow-lg);
+}
+
+@theme {
+  --font-sans: "Switzer", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Sentient", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-fade-up: fade-up 0.7s var(--ease-out-soft) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  kbd,
+  pre,
+  textarea,
+  .font-mono {
+    /* `->` and `<=` must read as typed, not as arrows. */
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--sea);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* The dotted grid behind the hero, faded out towards the bottom. */
+  .dot-grid {
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.5px);
+    background-size: 26px 26px;
+    mask-image: linear-gradient(#000, transparent 90%);
+  }
+  .fade-y {
+    mask-image: linear-gradient(transparent 0%, #000 22% 72%, transparent 98%);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .tok-keyword { color: var(--tok-keyword); }
+  .tok-type { color: var(--tok-type); }
+  .tok-string { color: var(--tok-string); }
+  .tok-number { color: var(--tok-number); }
+  .tok-comment { color: var(--tok-comment); font-style: italic; }
+  .tok-function { color: var(--tok-function); font-weight: 600; }
+  .tok-decorator { color: var(--tok-decorator); }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}

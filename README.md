@@ -107,6 +107,22 @@ py2verilog viz design.py -f dot | dot -Tpng -o design.png
 The full guide (what each symbol means, viewer controls, the layout algorithm) is in
 [docs/visualization.md](docs/visualization.md).
 
+## The browser playground
+
+`web/` is a playground for the compiler in the style of [openclaw.ai](https://openclaw.ai/):
+edit Python and watch the Verilog, the schematic and a per-module summary update as you
+type, jump to compile errors, and run the Icarus check from the page. The server is
+Node.js + Express in TypeScript and drives the compiler through a small Python bridge;
+the UI is React and Tailwind CSS.
+
+```sh
+cd web && npm ci && npm run build && npm start     # http://localhost:8765 (Node.js 22.18+)
+```
+
+![The playground](docs/images/web-ui.png)
+
+See [docs/web-ui.md](docs/web-ui.md) for the options, the HTTP API and how it is built.
+
 ## How Python maps to hardware
 
 | Python | Verilog |

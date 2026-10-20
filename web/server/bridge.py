@@ -1,0 +1,184 @@
+"""JSON bridge between the Node.js server and the py2verilog compiler.
+
+Reads one request object from stdin and writes one JSON response to stdout::
+
+    {"action": "compile" | "schematic" | "verify" | "info", "source": "...", ...}
+
+User errors (a ``CompileError`` in the script) are part of the response
+(``{"ok": false, "error": {...}}``). A malformed request exits with status 2 and
+``{"error": ...}``; the server turns that into HTTP 400.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from typing import Any
+
+from py2verilog import __version__, ir
+from py2verilog.compiler import CompileResult, compile_source
+from py2verilog.errors import CompileError, Warning_
+from py2verilog.hwtypes import HWType
+
+FILENAME = "playground.py"
+MAX_CYCLES = 5000
+
+
+class BadRequest(ValueError):
+    """The request is not what the action expects."""
+
+
+def _str(body: dict[str, Any], key: str) -> str | None:
+    value = body.get(key)
+    if value is not None and not isinstance(value, str):
+        raise BadRequest(f"'{key}' must be a string")
+    return value or None
+
+
+def _compile(body: dict[str, Any]) -> CompileResult:
+    source = body.get("source")
+    if not isinstance(source, str):
+        raise BadRequest("'source' must be a string")
+    return compile_source(source, FILENAME, _str(body, "top"), bool(body.get("lineComments")))
+
+
+def _error(exc: CompileError) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "error": {
+            "message": exc.message,
+            "line": exc.loc.line if exc.loc else None,
+            "col": exc.loc.col + 1 if exc.loc else None,
+            "hint": exc.hint,
+            "formatted": exc.format(),
+        },
+    }
+
+
+def _warning(w: Warning_) -> dict[str, Any]:
+    return {"message": w.message, "line": w.loc.line if w.loc else None, "text": w.format()}
+
+
+def _port(p: ir.Signal) -> dict[str, Any]:
+    width = p.type.width if isinstance(p.type, HWType) else None
+    return {"name": p.name, "type": str(p.type), "width": width, "role": p.role.value}
+
+
+def _registers(m: ir.Module) -> list[str]:
+    """Names of the flip-flops (signals assigned in an ``always @(posedge ...)`` block)."""
+    names: list[str] = []
+    for item in m.items:
+        if isinstance(item, ir.AlwaysFF):
+            for s in ir.walk_stmts(item.body + item.reset_body):
+                if isinstance(s, ir.Assign) and ir.target_signal(s.target).name not in names:
+                    names.append(ir.target_signal(s.target).name)
+    return names
+
+
+def _module(m: ir.Module, top: ir.Module) -> dict[str, Any]:
+    return {
+        "name": m.name,
+        "top": m is top,
+        "inputs": [_port(p) for p in m.inputs],
+        "outputs": [_port(p) for p in m.outputs],
+        "registers": _registers(m),
+        "memories": [s.name for s in m.signals if s.kind is ir.SigKind.MEM],
+        "instances": [i.module.name for i in m.items if isinstance(i, ir.Instance)],
+        "doc": m.doc,
+        "line": m.loc.line if m.loc else None,
+    }
+
+
+def info(body: dict[str, Any]) -> dict[str, Any]:
+    from py2verilog.verify import iverilog_available
+
+    return {"version": __version__, "iverilog": iverilog_available()}
+
+
+def compile_(body: dict[str, Any]) -> dict[str, Any]:
+    """The Verilog, the IR dump and a summary of each module (top first)."""
+    from py2verilog.irdump import dump_design
+
+    start = time.perf_counter()
+    try:
+        result = _compile(body)
+    except CompileError as exc:
+        return _error(exc)
+    elapsed = (time.perf_counter() - start) * 1000
+    design = result.design
+    return {
+        "ok": True,
+        "verilog": result.verilog,
+        "ir": dump_design(design),
+        "top": design.top.name,
+        "modules": [_module(m, design.top) for m in reversed(design.modules)],
+        "warnings": [_warning(w) for w in result.warnings],
+        "elapsedMs": round(elapsed, 2),
+    }
+
+
+def schematic(body: dict[str, Any]) -> dict[str, Any]:
+    """The interactive schematic page (``py2verilog viz`` HTML) of the design."""
+    from py2verilog.viz import render
+
+    try:
+        html = render(_compile(body), "html", module=_str(body, "module"))
+    except CompileError as exc:
+        return _error(exc)
+    return {"ok": True, "html": html}
+
+
+def verify(body: dict[str, Any]) -> dict[str, Any]:
+    """Differential simulation of every module (or ``top``) in Icarus Verilog."""
+    from py2verilog.verify import iverilog_available
+    from py2verilog.verify import verify as run
+
+    cycles = body.get("cycles", 200)
+    seed = body.get("seed", 0)
+    if not isinstance(cycles, int) or not isinstance(seed, int) or not 1 <= cycles <= MAX_CYCLES:
+        raise BadRequest(f"'cycles' must be an integer in 1..{MAX_CYCLES} and 'seed' an integer")
+    if not iverilog_available():
+        return {"ok": False, "available": False, "results": []}
+    try:
+        result = _compile(body)
+    except CompileError as exc:
+        return {**_error(exc), "available": True, "results": []}
+    top = _str(body, "top")
+    names = [top] if top else [m.name for m in reversed(result.design.modules)]
+    results = []
+    for name in names:
+        r = run(result.design, result.verilog, name, cycles=cycles, seed=seed)
+        results.append(
+            {
+                "module": name,
+                "ok": r.ok,
+                "cycles": r.cycles,
+                "mismatches": r.mismatches[:20],
+                "log": "" if r.ok else "\n".join(r.log.strip().splitlines()[-40:]),
+            }
+        )
+    return {"ok": all(r["ok"] for r in results), "available": True, "results": results}
+
+
+ACTIONS = {"info": info, "compile": compile_, "schematic": schematic, "verify": verify}
+
+
+def main() -> int:
+    try:
+        body = json.loads(sys.stdin.buffer.read() or b"{}")
+        if not isinstance(body, dict):
+            raise BadRequest("the request must be a JSON object")
+        action = ACTIONS.get(body.get("action", ""))
+        if action is None:
+            raise BadRequest(f"unknown action {body.get('action')!r}")
+        response = action(body)
+    except (json.JSONDecodeError, UnicodeDecodeError, BadRequest) as exc:
+        sys.stdout.write(json.dumps({"error": str(exc)}))
+        return 2
+    sys.stdout.write(json.dumps(response))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
