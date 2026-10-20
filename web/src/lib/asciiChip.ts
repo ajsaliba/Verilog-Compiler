@@ -103,14 +103,24 @@ export function drawChip(): ChipArt {
   return { rows: grid.map((r) => r.join("")), traces };
 }
 
-/** One frame of the pulse overlay: a short bright segment travelling along some traces. */
-export function pulseFrame(art: ChipArt, t: number): string[] {
+/** How close (in cells, rows weighted as two columns) a trace must pass to the pointer to light up. */
+const FOCUS_RADIUS = 9;
+
+const near = (path: Point[], [fx, fy]: Point) => path.some(([x, y]) => Math.hypot(x - fx, (y - fy) * 2) < FOCUS_RADIUS);
+
+/**
+ * One frame of the pulse overlay: a short bright segment travelling along some traces.
+ * With a `focus` cell (the pointer), every trace passing near it carries a longer pulse.
+ */
+export function pulseFrame(art: ChipArt, t: number, focus?: Point): string[] {
   const grid: string[][] = Array.from({ length: H }, () => Array<string>(W).fill(" "));
   art.traces.forEach((path, i) => {
-    if (i % 3 !== t % 3 && i % 5 !== 0) return; // only some traces are active at once
-    const period = path.length + 18;
+    const hot = !!focus && near(path, focus);
+    if (!hot && i % 3 !== t % 3 && i % 5 !== 0) return; // only some traces are active at once
+    const trail = hot ? 6 : 3;
+    const period = path.length + (hot ? 4 : 18);
     const head = (t + i * 7) % period;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < trail; k++) {
       const p = path[head - k];
       if (p && p[1] >= 0 && p[1] < H && p[0] >= 0 && p[0] < W) grid[p[1]][p[0]] = k === 0 ? "@" : k === 1 ? "*" : "+";
     }

@@ -218,7 +218,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
 
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Editor panel */}
-          <div className="flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
+          <div data-spotlight className="spot-border flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
             <div className="flex items-center gap-2 border-b border-line px-3 py-2">
               <span className="flex items-center gap-1.5 pr-2" aria-hidden>
                 <span className="size-2.5 rounded-full bg-accent/70" />
@@ -279,7 +279,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
           </div>
 
           {/* Output panel */}
-          <div className="flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
+          <div data-spotlight className="spot-border flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
             <div className="flex items-center gap-2 border-b border-line px-2 py-1.5">
               <Tabs label="Output" items={tabs} value={tab} onChange={setTab} className="min-w-0 flex-1" />
               {ok && !stale && tab === "verilog" && (

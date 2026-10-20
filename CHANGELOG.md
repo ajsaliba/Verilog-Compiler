@@ -25,6 +25,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   links, light/dark themes. HTTP API: `/api/info`, `/api/compile`, `/api/schematic`,
   `/api/verify` ([docs/web-ui.md](docs/web-ui.md)). CI type-checks, tests and builds it;
   Dependabot and CodeQL cover it.
+- Web UI pointer interactions: spotlight borders and grid glows that follow the mouse,
+  chip traces that pulse under it, magnetic call-to-action buttons and a trailing
+  ambient glow (mouse only, off with `prefers-reduced-motion`); scroll-reveal sections,
+  a sliding nav hover pill with the current section marked, a "Try it" button in the
+  top bar, a version badge and the CI toolchain in the hero, and a signal track across
+  the pipeline.
 
 ## [0.1.0] - 2026-10-19
 

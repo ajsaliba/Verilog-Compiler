@@ -42,6 +42,12 @@ Rules:
   `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
   `border-line` cards, mono buttons (`Button`/`LinkButton` in `components/ui.tsx`).
   No CDN fonts or scripts. Ligatures stay off for code.
+- Pointer effects all run from one listener in `src/lib/pointer.ts`: mark an element
+  `data-spotlight` and give it `.spot-border` (edge ring), `.spot-fill` (wash) or
+  `.spot-grid` (for `gap-px` grids); wrap a button in `<Magnetic>`; add `data-reveal`
+  to fade it in on scroll. They only switch on (`html.pointer-fx`) for a fine pointer
+  without reduced motion, so the page must look complete without them. `data-reveal`
+  and hover `translate` utilities clash on one element; put them on different ones.
 - The editor is a transparent `<textarea>` over a highlighted `<pre>` in one scroll
   container; both must use the same `METRICS` classes or the caret drifts.
 
