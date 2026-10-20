@@ -114,7 +114,49 @@ export function Tabs<T extends string>({
   );
 }
 
-export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+/** Open state for a popover in `ref`; a click outside or Escape closes it (Escape doesn't reach other handlers). */
+export function usePopover<T extends HTMLElement = HTMLDivElement>() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+  return { open, setOpen, ref };
+}
+
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface"
+    >
+      {label}
+      <span className={cx("relative h-5 w-9 shrink-0 rounded-full border transition-colors", checked ? "border-accent bg-accent" : "border-line-strong bg-recessed")}>
+        <span className={cx("absolute top-0.5 size-3.5 rounded-full shadow transition-[left]", checked ? "left-[18px] bg-on-accent" : "left-0.5 bg-muted")} />
+      </span>
+    </button>
+  );
+}
+
+/** `compact` drops the visible label (it stays the accessible name and tooltip). */
+export function CopyButton({ text, label = "Copy", className, compact }: { text: string; label?: string; className?: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -127,10 +169,11 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
       variant="quiet"
       className={className}
       aria-label={label}
+      title={compact ? label : undefined}
       onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true))}
     >
       {copied ? <IconCheck /> : <IconCopy />}
-      <span className="hidden sm:inline">{copied ? "Copied" : label}</span>
+      {!compact && <span className="hidden sm:inline">{copied ? "Copied" : label}</span>}
     </Button>
   );
 }
@@ -229,4 +272,11 @@ export const IconBook = icon(<><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5
 export const IconBug = icon(<><rect x="7" y="7" width="10" height="13" rx="5" /><path d="M12 11v9M9 4l1.5 2.5M15 4l-1.5 2.5M3 13h4m10 0h4M4 8l3 2m13-2-3 2M4 19l3-2m13 2-3-2" /></>);
 export const IconBranch = icon(<><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="8" r="2" /><path d="M6 7v10m12-7c0 4-6 3-11 7" /></>);
 export const IconExternal = icon(<path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);
-export const IconBulb =icon(<><path d="M9 18h6m-5 3h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>);
+export const IconChevron = icon(<path d="m7 10 5 5 5-5" />);
+export const IconSearch = icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>);
+export const IconSliders = icon(<><path d="M4 7h10m4 0h2M4 17h4m4 0h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>);
+export const IconExpand = icon(<path d="M4 9V4h5M20 9V4h-5M4 15v5h5m11-5v5h-5" />);
+export const IconShrink = icon(<path d="M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5" />);
+export const IconFile = icon(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>);
+export const IconCode = icon(<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-6 3 4-14" />);
+export const IconBulb = icon(<><path d="M9 18h6m-5 3h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>);

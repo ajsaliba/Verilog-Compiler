@@ -325,6 +325,11 @@
     translate: 0 18px;
   }
 
+  /* A row that scrolls sideways (the output tabs on a phone): fade the cut-off edge. */
+  .mask-x {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
   /* The signal travelling along the pipeline track. */
   .signal {
     background: linear-gradient(90deg, transparent, var(--accent), var(--sea), transparent);
@@ -337,5 +342,14 @@
     to {
       translate: 500% 0;
     }
+  }
+}
+
+/* Popovers (example picker, options) open with a short scale-in. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 -4px;
   }
 }

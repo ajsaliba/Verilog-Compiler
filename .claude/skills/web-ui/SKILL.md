@@ -27,7 +27,7 @@ finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.ven
 | Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `PERIPHERALS` (`Sections.tsx`) |
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
-| Playground behaviour | `src/components/playground/Playground.tsx`, `Editor.tsx`, `Panes.tsx` |
+| Playground behaviour | `src/components/playground/Playground.tsx` (workbench: toolbar, split, full screen, narrow-screen pane switch), `ExamplePicker.tsx`, `Editor.tsx`, `Panes.tsx` |
 | Marketing sections | `src/components/Hero.tsx`, `Sections.tsx` (ends with `Community`), `Topbar.tsx`, `Footer.tsx` |
 | Repository and docs URLs, install command | `src/lib/links.ts` (`DOCS`, `INSTALL`) |
 | Fonts, link previews | `src/main.tsx` (`@fontsource` imports), `index.html` (OG tags), `public/og.png` |
@@ -52,6 +52,10 @@ Rules:
   to fade it in on scroll. They only switch on (`html.pointer-fx`) for a fine pointer
   without reduced motion, so the page must look complete without them. `data-reveal`
   and hover `translate` utilities clash on one element; put them on different ones.
+- The playground has two layouts in one tree: from `lg` the panes sit side by side
+  (`--split`, `role=separator`); below it a Python/Output switch hides one with
+  `max-lg:hidden`. Popovers (`usePopover` in `ui.tsx`) anchor to the toolbar on phones
+  so they never leave the screen. Check 360, 390 and 430 px as well as desktop.
 - The editor is a transparent `<textarea>` over a highlighted `<pre>` in one scroll
   container; both must use the same `METRICS` classes or the caret drifts.
 

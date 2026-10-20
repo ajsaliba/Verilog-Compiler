@@ -72,6 +72,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   section that opens the bug-report and language-feature issue templates, a fuller
   footer (documentation, community, license, back to top), and Open Graph/Twitter link
   previews with a social image and an Apple touch icon.
+- The playground is now one workbench: a toolbar with a searchable, grouped example
+  picker, an options menu (top module, externs, live compile, line comments), share,
+  download and full screen; a resizable editor/output split that is remembered; and a
+  built-in status bar. Below 1024 px a Python/Output switch shows one full-height pane
+  at a time, Compile jumps to the output, and compile errors show as a banner in the
+  editor; checked at 360-430 px with no horizontal scrolling.
 
 ### Fixed
 

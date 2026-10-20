@@ -52,19 +52,35 @@ as the interpreter is Python 3.10+.
 
 ## Using the playground
 
+The playground is one workbench: a toolbar (example, share, download, options, full
+screen, **Compile**), the editor and the output side by side, and a status bar
+(compile time, modules, top module, Verilog lines, warnings, whether Icarus is
+available). Drag the line between the panes to resize them; arrow keys move it when it
+has focus, a double-click resets it, and the browser remembers the split. Full screen
+pins the workbench to the window; <kbd>Esc</kbd> leaves it.
+
+Below 1024 px the panes take turns: a **Python | Output** switch picks one, and it
+fills the screen's height. **Compile** switches to the output, the Output switch shows
+a green or red dot for the last compile, and a compile error also appears as a banner
+at the bottom of the editor that jumps to the line. On a phone, Compile shrinks to a
+play button and the Verilog's copy and download buttons float over the code.
+
 - **Examples**: the scripts in `examples/`, grouped as *Basics*, *Displays*,
-  *Communication* and *Input & output*; the chips load one. `#example=<name>` in the URL
+  *Communication* and *Input & output*. The file button in the toolbar opens a
+  searchable list with each example's description (arrow keys and <kbd>Enter</kbd>
+  work in it). `#example=<name>` in the URL
   (the landing page's Peripherals cards use it) opens an example directly. Anything
   else you type is kept as a draft in the browser (local storage).
-- **Live compilation**: the script is compiled 350 ms after you stop typing; untick
-  *live* to compile only with **Compile** or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+- **Live compilation**: the script is compiled 350 ms after you stop typing; turn off
+  *Compile as you type* in the options menu to compile only with **Compile** or
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac).
 - **Errors** appear as a card over the output with the compiler's message, hint and
   caret; the line is marked in the editor and **line N** jumps to it. The last good
   output stays visible, dimmed, until the script compiles again.
-- **top** limits compilation to one module and what it instantiates (the CLI's `--top`);
-  **line comments** annotates the Verilog with Python line numbers; **externs** (shown
-  when the design declares `Extern` modules) emits them as nothing, black-box stubs or
-  their simulation models.
+- **Options** (the sliders button): **Top module** limits compilation to one module and
+  what it instantiates (the CLI's `--top`); **Source line comments** annotates the
+  Verilog with Python line numbers; **Extern modules** (shown when the design declares
+  `Extern` modules) emits them as nothing, black-box stubs or their simulation models.
 - **Tabs**: *Verilog* (copy or download the `.v`), *Schematic* (the interactive
   `py2verilog viz` viewer, drawn on demand), *Modules* (ports with types, registers,
   memories, instances, inout pads, extern parameters, and a link to each definition),
@@ -90,7 +106,7 @@ web/
 ├── shared/api.ts      request/response types used by the server and the UI
 ├── src/               React + Tailwind CSS v4 (Vite)
 │   ├── components/    Topbar, Hero, Sections (incl. Community), Footer, playground/
-│   │                  (Editor, Panes)
+│   │                  (Playground workbench, Editor, ExamplePicker, Panes)
 │   └── lib/           API client, syntax highlighting, share links, ASCII art,
 │                      pointer effects and scroll reveal (pointer.ts), links.ts
 ├── public/            favicon, apple-touch-icon, og.png (link preview)
