@@ -28,7 +28,9 @@ finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.ven
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
 | Playground behaviour | `src/components/playground/Playground.tsx`, `Editor.tsx`, `Panes.tsx` |
-| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx`, `Topbar.tsx`, `Footer.tsx` |
+| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx` (ends with `Community`), `Topbar.tsx`, `Footer.tsx` |
+| Repository and docs URLs, install command | `src/lib/links.ts` (`DOCS`, `INSTALL`) |
+| Fonts, link previews | `src/main.tsx` (`@fontsource` imports), `index.html` (OG tags), `public/og.png` |
 | Colours, fonts, themes | `src/index.css` (`:root` tokens, light overrides twice, `@theme inline`) |
 | Syntax colours | `src/lib/highlight.ts` + `.tok-*` classes in `index.css` |
 
@@ -42,7 +44,8 @@ Rules:
   `#f6f5f3`, coral accent `#f5654a`/`#d84a31`, sea `#4fc8ae`/`#14806e`; mono uppercase
   `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
   `border-line` cards, mono buttons (`Button`/`LinkButton` in `components/ui.tsx`).
-  No CDN fonts or scripts. Ligatures stay off for code.
+  No CDN fonts or scripts: fonts are `@fontsource` packages (Inter, JetBrains Mono,
+  Instrument Serif for `<Em>`) that Vite bundles. Ligatures stay off for code.
 - Pointer effects all run from one listener in `src/lib/pointer.ts`: mark an element
   `data-spotlight` and give it `.spot-border` (edge ring), `.spot-fill` (wash) or
   `.spot-grid` (for `gap-px` grids); wrap a button in `<Magnetic>`; add `data-reveal`

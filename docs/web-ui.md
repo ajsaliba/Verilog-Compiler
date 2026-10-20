@@ -5,7 +5,15 @@ Verilog, the schematic, a summary of every module and the IR on the right, and r
 Icarus differential check with one click. The visual design follows
 [openclaw.ai](https://openclaw.ai/): ink and paper neutrals, a coral accent, a dotted
 hero grid with ASCII art, monospace eyebrows and serif-italic emphasis, and both a dark
-and a light theme.
+and a light theme. The fonts (Inter, JetBrains Mono and Instrument Serif) are
+self-hosted: they come from `@fontsource` packages and Vite bundles them into `dist/`,
+so the page never loads anything from a CDN.
+
+The landing page is laid out like an open-source project's home page. The hero has a
+copyable `pip install` line and the project's numbers, the top bar shows the version
+(linked to the changelog), and a Community section links straight to the bug-report
+and language-feature issue templates and the contributing guide. `index.html` carries
+Open Graph and Twitter tags, so a shared link previews with `public/og.png`.
 
 With a mouse, the page reacts to the pointer as it moves: card borders and the gaps of
 the feature grid light up near it, the hero's dot grid glows under it, the traces of the
@@ -81,9 +89,11 @@ web/
 │   └── bridge.py      JSON in on stdin → py2verilog → JSON out on stdout
 ├── shared/api.ts      request/response types used by the server and the UI
 ├── src/               React + Tailwind CSS v4 (Vite)
-│   ├── components/    Topbar, Hero, Sections, Footer, playground/ (Editor, Panes)
+│   ├── components/    Topbar, Hero, Sections (incl. Community), Footer, playground/
+│   │                  (Editor, Panes)
 │   └── lib/           API client, syntax highlighting, share links, ASCII art,
-│                      pointer effects and scroll reveal (pointer.ts)
+│                      pointer effects and scroll reveal (pointer.ts), links.ts
+├── public/            favicon, apple-touch-icon, og.png (link preview)
 └── test/              node:test suites for the server
 ```
 

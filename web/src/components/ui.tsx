@@ -21,7 +21,7 @@ interface Styling {
 
 const buttonClass = (variant: Variant, size: keyof typeof SIZE, className?: string) =>
   cx(
-    "inline-flex items-center justify-center gap-2 rounded-md border font-mono font-semibold whitespace-nowrap",
+    "inline-flex items-center justify-center gap-2 rounded-md border font-mono font-medium whitespace-nowrap",
     "transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed",
     BUTTON[variant],
     SIZE[size],
@@ -101,7 +101,7 @@ export function Tabs<T extends string>({
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => onKey(e, i)}
             className={cx(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer",
               active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-fg",
             )}
           >
@@ -225,4 +225,8 @@ export const IconPin = icon(<><path d="M9 3h6v5l2 3H7l2-3z" /><path d="M12 11v10
 export const IconMonitor = icon(<><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M8 20h8m-4-4v4" /></>);
 export const IconSignal = icon(<><path d="M5 12a7 7 0 0 1 7-7m-4 7a4 4 0 0 1 4-4" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /><path d="M19 12a7 7 0 0 1-7 7m4-7a4 4 0 0 1-4 4" /></>);
 export const IconBus = icon(<><path d="M3 8h18M3 16h18" /><path d="M7 8v8m5-8v8m5-8v8" /></>);
-export const IconBulb = icon(<><path d="M9 18h6m-5 3h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>);
+export const IconBook = icon(<><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></>);
+export const IconBug = icon(<><rect x="7" y="7" width="10" height="13" rx="5" /><path d="M12 11v9M9 4l1.5 2.5M15 4l-1.5 2.5M3 13h4m10 0h4M4 8l3 2m13-2-3 2M4 19l3-2m13 2-3-2" /></>);
+export const IconBranch = icon(<><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="8" r="2" /><path d="M6 7v10m12-7c0 4-6 3-11 7" /></>);
+export const IconExternal = icon(<path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);
+export const IconBulb =icon(<><path d="M9 18h6m-5 3h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></>);

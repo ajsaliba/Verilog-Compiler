@@ -3,8 +3,11 @@ import {
   CopyButton,
   Em,
   IconArrow,
+  IconBranch,
+  IconBug,
   IconBulb,
   IconBus,
+  IconGithub,
   IconChip,
   IconClock,
   IconEye,
@@ -21,7 +24,7 @@ import {
   cx,
 } from "./ui.tsx";
 import { highlightPython, highlightVerilog, type Token } from "../lib/highlight.ts";
-import { DOCS } from "../lib/links.ts";
+import { DOCS, INSTALL, REPO_URL } from "../lib/links.ts";
 
 const Section = ({ id, children, className }: { id: string; children: ReactNode; className?: string }) => (
   <section id={id} className={cx("border-b border-line px-4 py-20 sm:px-6 sm:py-24", className)}>
@@ -41,8 +44,11 @@ const ACTIVATE: Record<Os, string> = {
 
 const SCRIPTS: Record<Method, (os: Os) => string[]> = {
   pip: (os) => [
-    "# Clone and install (Python 3.10+, no runtime dependencies)",
-    "git clone https://github.com/ajsaliba/Verilog-Compiler.git",
+    "# Install (Python 3.10+, no runtime dependencies)",
+    INSTALL,
+    "",
+    "# Or from source, to work on the compiler",
+    `git clone ${REPO_URL}.git`,
     "cd Verilog-Compiler",
     "python -m venv .venv",
     ACTIVATE[os],
@@ -382,30 +388,72 @@ const render = (tokens: Token[]) =>
     </span>
   ));
 
-/* --- Closing call to action ------------------------------------------------------ */
+/* --- Community ------------------------------------------------------------------- */
 
-export function Closing() {
+const COMMUNITY = [
+  {
+    icon: IconBug,
+    title: "Report a miscompile",
+    text: "Verilog that simulates differently from your Python, or a crash. Paste the script; the template asks for the rest.",
+    cta: "File a bug",
+    href: DOCS.bugReport,
+  },
+  {
+    icon: IconFeather,
+    title: "Ask for a construct",
+    text: "A Python feature or builtin that should compile but doesn't yet. Show what you wrote and the hardware you expected.",
+    cta: "Request a feature",
+    href: DOCS.featureRequest,
+  },
+  {
+    icon: IconBranch,
+    title: "Send a pull request",
+    text: "Every feature lands with a simulation test, a codegen test and an Icarus cross-check. The guide walks you through it.",
+    cta: "Contributing guide",
+    href: DOCS.contributing,
+  },
+];
+
+export function Community() {
   return (
-    <section data-spotlight className="relative overflow-hidden px-4 py-24 text-center sm:px-6">
+    <section id="community" data-spotlight className="relative overflow-hidden px-4 py-20 sm:px-6 sm:py-24">
       <div className="dot-grid pointer-events-none absolute inset-0 rotate-180" />
       <div className="dot-grid-lit pointer-events-none absolute inset-0" />
-      <div data-reveal className="relative">
-        <span className="eyebrow">Open source · MIT</span>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
-          Pull up a <Em>bench</Em>.
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-muted">
-          Found a construct that should compile? Open an issue with the Python you wrote and the Verilog you
-          expected — or send a pull request.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="relative mx-auto max-w-[75rem]">
+        <SectionHeader eyebrow="Open source · MIT" title={<>Pull up a <Em>bench</Em>.</>}>
+          py2verilog is built in the open. Bugs, ideas and pull requests are all welcome, and every report
+          with a script that reproduces it gets looked at.
+        </SectionHeader>
+        <div data-reveal className="grid gap-3 md:grid-cols-3">
+          {COMMUNITY.map(({ icon: Icon, title, text, cta, href }) => (
+            <a
+              key={title}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              data-spotlight
+              className="spot-border spot-fill group flex flex-col rounded-xl border border-line bg-page/80 p-6 backdrop-blur transition-colors hover:border-line-strong"
+            >
+              <span className="grid size-9 place-items-center rounded-lg border border-accent-line bg-accent-soft text-accent">
+                <Icon />
+              </span>
+              <h3 className="mt-5 font-semibold tracking-tight">{title}</h3>
+              <p className="mt-2 flex-1 text-sm leading-6 text-muted">{text}</p>
+              <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-accent">
+                {cta}
+                <IconArrow className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </span>
+            </a>
+          ))}
+        </div>
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Magnetic>
-            <LinkButton variant="primary" href={DOCS.issues} target="_blank" rel="noreferrer">
-              Open an issue
+            <LinkButton variant="primary" href={REPO_URL} target="_blank" rel="noreferrer">
+              <IconGithub /> View on GitHub
             </LinkButton>
           </Magnetic>
-          <LinkButton href={DOCS.contributing} target="_blank" rel="noreferrer">
-            Contributing guide
+          <LinkButton href={DOCS.changelog} target="_blank" rel="noreferrer">
+            What's new
           </LinkButton>
         </div>
       </div>
