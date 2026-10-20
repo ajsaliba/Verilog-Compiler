@@ -1,0 +1,35 @@
+import { useEffect, useState } from "react";
+import type { InfoResponse } from "../shared/api.ts";
+import { Footer } from "./components/Footer.tsx";
+import { Hero } from "./components/Hero.tsx";
+import { Playground } from "./components/playground/Playground.tsx";
+import { Closing, Features, Language, Pipeline, QuickStart } from "./components/Sections.tsx";
+import { Topbar } from "./components/Topbar.tsx";
+import { api } from "./lib/api.ts";
+
+export function App() {
+  const [info, setInfo] = useState<InfoResponse>();
+  const [infoError, setInfoError] = useState<string>();
+  useEffect(() => {
+    api.info().then(setInfo, (e: Error) => setInfoError(e.message));
+  }, []);
+
+  return (
+    <div id="top" className="min-h-dvh overflow-x-clip">
+      <a href="#playground" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">
+        Skip to the playground
+      </a>
+      <Topbar />
+      <main>
+        <Hero version={info?.version} />
+        <Playground info={info} infoError={infoError} />
+        <QuickStart />
+        <Features />
+        <Pipeline />
+        <Language />
+        <Closing />
+      </main>
+      <Footer version={info?.version} />
+    </div>
+  );
+}

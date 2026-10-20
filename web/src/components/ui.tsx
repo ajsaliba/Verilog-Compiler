@@ -1,0 +1,218 @@
+import { type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type Token, tokenLines } from "../lib/highlight.ts";
+
+export function cx(...parts: (string | false | null | undefined)[]) {
+  return parts.filter(Boolean).join(" ");
+}
+
+const BUTTON = {
+  primary:
+    "border-accent bg-accent text-on-accent hover:bg-accent-hover hover:border-accent-hover disabled:opacity-60",
+  ghost: "border-line bg-page text-fg hover:bg-surface hover:border-line-strong disabled:opacity-50",
+  quiet: "border-transparent bg-transparent text-muted hover:text-fg hover:bg-surface disabled:opacity-50",
+};
+const SIZE = { md: "min-h-11 px-5 text-[0.82rem]", sm: "min-h-8 px-3 text-xs" };
+
+type Variant = keyof typeof BUTTON;
+interface Styling {
+  variant?: Variant;
+  size?: keyof typeof SIZE;
+}
+
+const buttonClass = (variant: Variant, size: keyof typeof SIZE, className?: string) =>
+  cx(
+    "inline-flex items-center justify-center gap-2 rounded-md border font-mono font-semibold whitespace-nowrap",
+    "transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed",
+    BUTTON[variant],
+    SIZE[size],
+    className,
+  );
+
+export function Button({ variant = "ghost", size = "md", className, ...rest }: ComponentProps<"button"> & Styling) {
+  return <button type="button" className={buttonClass(variant, size, className)} {...rest} />;
+}
+
+export function LinkButton({ variant = "ghost", size = "md", className, ...rest }: ComponentProps<"a"> & Styling) {
+  return <a className={buttonClass(variant, size, className)} {...rest} />;
+}
+
+export function SectionHeader({ id, eyebrow, title, children }: { id?: string; eyebrow: string; title: ReactNode; children?: ReactNode }) {
+  return (
+    <header id={id} className="mx-auto mb-10 max-w-3xl text-center">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
+      {children && <p className="mt-4 text-[0.95rem] leading-7 text-muted text-pretty">{children}</p>}
+    </header>
+  );
+}
+
+/** Serif italic emphasis, as in openclaw's headings ("The AI that *really* does things"). */
+export function Em({ children }: { children: ReactNode }) {
+  return <em className="font-serif font-normal italic text-accent">{children}</em>;
+}
+
+export interface TabItem<T extends string> {
+  id: T;
+  label: ReactNode;
+  badge?: ReactNode;
+}
+
+export function Tabs<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  items: TabItem<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  className?: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (i + step + items.length) % items.length;
+    onChange(items[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} className={cx("flex gap-1 overflow-x-auto scrollbar-thin", className)}>
+      {items.map((item, i) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(item.id)}
+            onKeyDown={(e) => onKey(e, i)}
+            className={cx(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer",
+              active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-fg",
+            )}
+          >
+            {item.label}
+            {item.badge}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1400);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <Button
+      size="sm"
+      variant="quiet"
+      className={className}
+      aria-label={label}
+      onClick={() => navigator.clipboard?.writeText(text).then(() => setCopied(true))}
+    >
+      {copied ? <IconCheck /> : <IconCopy />}
+      <span className="hidden sm:inline">{copied ? "Copied" : label}</span>
+    </Button>
+  );
+}
+
+/** Read-only highlighted code with a line-number gutter. */
+export function CodeView({
+  code,
+  highlight,
+  className,
+}: {
+  code: string;
+  highlight: (text: string) => Token[];
+  className?: string;
+}) {
+  const lines = useMemo(() => tokenLines(highlight(code.replace(/\n$/, ""))), [code, highlight]);
+  return (
+    <div className={cx("overflow-auto scrollbar-thin font-mono text-[12.5px] leading-[1.6]", className)}>
+      <table className="w-full border-collapse">
+        <tbody>
+          {lines.map((line, i) => (
+            <tr key={i}>
+              <td className="w-px select-none pr-4 pl-4 text-right align-top text-muted/60 tabular-nums">{i + 1}</td>
+              <td className="pr-4 whitespace-pre">
+                {line.map((t, k) => (
+                  <span key={k} className={t.kind === "plain" ? undefined : `tok-${t.kind}`}>
+                    {t.text}
+                  </span>
+                ))}
+                {line.length === 0 && " "}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Badge({ tone = "muted", children }: { tone?: "muted" | "accent" | "sea" | "danger"; children: ReactNode }) {
+  const tones = {
+    muted: "border-line text-muted",
+    accent: "border-accent-line bg-accent-soft text-accent",
+    sea: "border-sea/40 bg-sea-soft text-sea",
+    danger: "border-danger/40 bg-danger-soft text-danger",
+  };
+  return (
+    <span className={cx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider", tones[tone])}>
+      {children}
+    </span>
+  );
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <svg className={cx("size-3.5 animate-spin", className)} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity=".25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* --- Icons (inline, stroke-based, 16px) --- */
+
+const icon = (path: ReactNode, viewBox = "0 0 24 24") =>
+  function Icon({ className }: { className?: string }) {
+    return (
+      <svg className={cx("size-4 shrink-0", className)} viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {path}
+      </svg>
+    );
+  };
+
+export const IconCopy = icon(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>);
+export const IconCheck = icon(<path d="m5 12 5 5 9-10" />);
+export const IconPlay = icon(<path d="M7 5v14l11-7z" fill="currentColor" />);
+export const IconDownload = icon(<><path d="M12 4v11m-5-5 5 5 5-5" /><path d="M5 20h14" /></>);
+export const IconShare = icon(<><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>);
+export const IconSun = icon(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>);
+export const IconMoon = icon(<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />);
+export const IconGithub = icon(<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />);
+export const IconArrow = icon(<path d="M5 12h14m-6-6 6 6-6 6" />);
+export const IconChip = icon(<><rect x="6" y="6" width="12" height="12" rx="1.5" /><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" /></>);
+export const IconShield = icon(<><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>);
+export const IconClock = icon(<><path d="M3 17h3V7h4v10h4V7h4v10h3" /></>);
+export const IconTree = icon(<><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="3" y="16" width="6" height="5" rx="1" /><rect x="15" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M6 16v-4h12v4" /></>);
+export const IconEye = icon(<><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>);
+export const IconFeather = icon(<><path d="M20 4c-8 0-13 5-14 14" /><path d="M4 20l2-2m2-6h6m-4-4h7" /></>);
+export const IconMenu = icon(<path d="M4 7h16M4 12h16M4 17h16" />);
+export const IconClose = icon(<path d="M6 6l12 12M18 6 6 18" />);
+export const IconAlert = icon(<><path d="M12 3 2 20h20z" /><path d="M12 10v4m0 3h.01" /></>);
