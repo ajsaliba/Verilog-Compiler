@@ -35,6 +35,11 @@ git diff tests/golden                       # ...and review every changed line
   `docs/images/` (`py2verilog viz examples/counter.py -o docs/images/counter.svg`, same
   for `ripple_carry`) and look at a page in a browser.
 
+- **Web UI** (`web/`, Node.js 22.18+): `npm ci`, then `npm run dev` for a hot-reloading
+  server, and before a PR `npm run typecheck && npm test && npm run build`. The API's
+  shapes live in `web/shared/api.ts`; change `web/server/bridge.py` and that file
+  together. See [docs/web-ui.md](docs/web-ui.md).
+
 See [docs/architecture.md](docs/architecture.md) before touching the frontend or backend.
 
 ## Pull requests
@@ -43,7 +48,7 @@ See [docs/architecture.md](docs/architecture.md) before touching the frontend or
   `main` only changes through merged PRs.
 - **Title**: a [Conventional Commit](https://www.conventionalcommits.org/):
   `type(scope): lowercase subject`. Types: `feat fix perf refactor test docs ci build chore revert`.
-  Scopes: `frontend ir passes backend sim cli viz examples docs ci claude deps release`.
+  Scopes: `frontend ir passes backend sim cli viz web examples docs ci claude deps release`.
 - **Description**: fill in every section of the template (Summary, Changes,
   Testing, Checklist) and tick what applies.
 
@@ -51,12 +56,12 @@ See [docs/architecture.md](docs/architecture.md) before touching the frontend or
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | ruff, ruff format, mypy; pytest on Python 3.10–3.13 (Linux, with iverilog) plus Windows and macOS; golden-file drift check |
+| `ci.yml` | ruff, ruff format, mypy; pytest on Python 3.10–3.13 (Linux, with iverilog) plus Windows and macOS; golden-file drift check; web UI typecheck, server tests and build |
 | `hardware.yml` | compiles every example, `py2verilog verify` (2000 cycles/module), Verilator lint, Yosys synthesis; uploads the Verilog and the `py2verilog viz` schematics |
 | `pr-checks.yml` | Conventional-Commit title, template sections filled in, `size/*` label, golden changes acknowledged |
 | `labeler.yml` | `area: …`, `codegen change`, `docs`, `ci`… labels from changed paths (`.github/labeler.yml`) |
 | `labels.yml` | syncs label names/colours from `.github/labels.yml` |
-| `codeql.yml` | CodeQL security analysis for Python and workflows |
+| `codeql.yml` | CodeQL security analysis for Python, the web UI's TypeScript and workflows |
 | `dependency-review.yml` | flags vulnerable dependency changes in PRs |
 | `release.yml` | on `v*` tags: test, build wheel/sdist, attach compiled examples, create the GitHub release (optional PyPI) |
 | `maintenance.yml` | marks stale issues/PRs; welcomes first-time contributors |
@@ -77,4 +82,4 @@ Dependabot keeps GitHub Actions and Python tooling up to date (`.github/dependab
 
 `.claude/skills/` holds project skills that Claude Code loads automatically:
 `add-language-feature`, `debug-miscompile`, `verify-hardware`,
-`visualize-hardware`, `write-hardware-module` and `release`. `CLAUDE.md` gives the project overview.
+`visualize-hardware`, `write-hardware-module`, `web-ui` and `release`. `CLAUDE.md` gives the project overview.

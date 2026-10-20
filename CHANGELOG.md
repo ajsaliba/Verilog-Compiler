@@ -18,6 +18,13 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   Python API: `py2verilog.viz.render`, `build_schematic`, `layout`.
 - CI uploads every example's schematic as the `schematics` artifact and runs the DOT
   export through Graphviz.
+- **Browser playground** (`web/`): a React + Tailwind CSS UI styled after openclaw.ai,
+  served by a TypeScript Node.js/Express server that drives the compiler through a
+  Python JSON bridge. Live compilation with error locations, Verilog, interactive
+  schematic, module summaries, IR and one-click Icarus verification; examples, share
+  links, light/dark themes. HTTP API: `/api/info`, `/api/compile`, `/api/schematic`,
+  `/api/verify` ([docs/web-ui.md](docs/web-ui.md)). CI type-checks, tests and builds it;
+  Dependabot and CodeQL cover it.
 
 ## [0.1.0] - 2026-10-19
 

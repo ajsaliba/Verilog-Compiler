@@ -14,6 +14,8 @@ python scripts/update_golden.py            # regenerate tests/golden/*.v after c
 py2verilog verify <file.py> [--top M] [--cycles N] [--keep DIR]
 py2verilog ir <file.py>                    # typed IR dump for debugging
 py2verilog viz <file.py> [--open] [-o out.html|.svg|.dot|.json] [--module M]   # draw the circuit
+cd web && npm ci && npm run dev            # browser playground (Node 22.18+), http://localhost:8765
+npm run typecheck && npm test && npm run build   # web UI checks (in web/)
 ```
 
 Windows: Icarus/Verilator/Yosys come from MSYS2 in `C:\msys64\ucrt64\bin`; set
@@ -27,6 +29,10 @@ Pipeline: `frontend/program.py` (collect) → `frontend/modules.py` (build modul
 defines type rules and value semantics, used by both the frontend and `sim.py`.
 `viz/` draws the legalised IR: `netlist.py` (cells + nets) → `layout.py` → `svg.py` /
 `html.py` (offline viewer) / `export.py` (DOT, JSON); user guide `docs/visualization.md`.
+`web/` is the browser playground: TypeScript Node.js/Express server (`server/app.ts`,
+`server/python.ts`) that runs `server/bridge.py` (JSON stdin → py2verilog → JSON stdout)
+per request, React + Tailwind v4 UI in `src/`, API types in `shared/api.ts`; guide
+`docs/web-ui.md`.
 Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md`.
 
 ## Invariants (do not break)
@@ -43,6 +49,8 @@ Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md
 - Schematics are deterministic too, and must stay dependency-free and offline (no CDN
   scripts in the HTML viewer). A new IR node needs a case in `viz/netlist.py`
   (`tests/test_viz.py` checks every example's pins are wired exactly once).
+- The Python package never depends on `web/`; the UI reaches the compiler only through
+  `web/server/bridge.py`. Bridge fields and `web/shared/api.ts` change together.
 - Work on a branch (`feat/...`, `fix/...`, `docs/...`) and merge through a PR; never
   commit straight to `main`.
 
@@ -52,8 +60,8 @@ Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md
   for user errors (always with a node so the location is reported).
 - Every user-visible feature needs a simulation test, a codegen test, error-path tests and
   coverage in `examples/` or `tests/fixtures/` (so it is cross-checked in Icarus).
-- Conventional Commit PR titles with scopes `frontend ir passes backend sim cli viz examples docs ci claude deps release`;
+- Conventional Commit PR titles with scopes `frontend ir passes backend sim cli viz web examples docs ci claude deps release`;
   fill in every section of `.github/PULL_REQUEST_TEMPLATE.md`.
 
 Skills in `.claude/skills/`: `add-language-feature`, `debug-miscompile`, `verify-hardware`,
-`visualize-hardware`, `write-hardware-module`, `release`.
+`visualize-hardware`, `write-hardware-module`, `web-ui`, `release`.
