@@ -9,6 +9,41 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ### Added
 
+- **FPGA peripherals**: sixteen verified example designs with Basys 3 pins and
+  protocol-level tests - VGA 640x480, VGA text mode, HDMI/DVI (TMDS), HD44780
+  character LCD, ST7789 SPI TFT, 7-segment display, NEC infrared remote (receiver and
+  transmitter), UART, I2C temperature sensor, PS/2 keyboard, WS2812 LED strip, PWM and
+  servo, rotary encoder, 4x4 keypad, debounced buttons and a buzzer melody player
+  ([docs/fpga-guide.md](docs/fpga-guide.md)).
+- **Tables (ROMs)**: global tuples, strings, `bytes` and comprehensions indexed by a
+  signal become ROM functions (also 2-D, e.g. `FONT[glyph][row]`); `Rom[T]` fixes the
+  element type. A richer constant evaluator builds them (slices, `in`, `ord`, `range`,
+  `sum`/`min`/`max`, string art, top-level tuple unpacking). `Mem[T, n] = table` gives a
+  memory initial contents.
+- **Parameters**: `NAME: Param = default` on class modules; `Child(NAME=v)` compiles a
+  specialised module. The top can be specialised with `params=` / `--top M -P NAME=V`.
+- **Extern modules** for vendor primitives and IP, with integer, string, float and
+  sized parameters printed as `#(...)` and optional simulation models;
+  `--externs omit|stub|model`.
+- **Clock domains and resets**: several `Clock`s, `@seq(clock=, reset=, edge="falling")`,
+  active-low `ResetN` / `AsyncResetN`, clocks and resets bound by keyword on instances
+  with automatic reset-polarity adaptation.
+- **Inout pads**: `InOut[T]` ports and `tristate(value, enable)`.
+- `popcount(x)` and `ord("c")` builtins.
+- **`py2verilog pins`**: board constraints from a `PINS` table as XDC (Vivado), PCF
+  (iCE40), LPF (ECP5), CST (Gowin), QSF (Quartus) or SDC.
+- The simulator is event driven (any clock signal, falling edges, derived clocks,
+  inout resolution); `Simulator.step(clock=...)`, `set`, `poke_many`, `propagate`.
+  `verify` toggles secondary clocks, drives pads weakly, loads memory contents, runs
+  extern models and reports modules it cannot simulate as skipped.
+- CI: an **FPGA builds** workflow synthesises every example for iCE40, ECP5, Gowin and
+  AMD 7-series (Yosys) and places and routes iCE40 and ECP5 (nextpnr), with a resource
+  and Fmax table (`scripts/fpga_build.py`); the hardware workflow compiles with extern
+  stubs and uploads every example's board constraints.
+- Web UI: a Peripherals section, examples grouped by category, a Pins tab, an externs
+  selector, inout and extern details in the module summary, skipped modules in Verify;
+  `POST /api/pins`.
+
 - **Schematic visualisation**: `py2verilog viz` draws the compiled circuit (ports,
   operators, multiplexers, `always` blocks, registers with their clock/reset, memories
   and submodule instances, wired net for net as in the generated Verilog). The default
@@ -31,6 +66,11 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   a sliding nav hover pill with the current section marked, a "Try it" button in the
   top bar, a version badge and the CI toolchain in the hero, and a signal track across
   the pipeline.
+
+### Fixed
+
+- Every SystemVerilog keyword is now escaped (signals named `inside`, `logic`, `type`...
+  broke Verilator and SystemVerilog-mode tools); renaming a port produces a warning.
 
 ## [0.1.0] - 2026-10-19
 

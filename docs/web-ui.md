@@ -44,7 +44,9 @@ as the interpreter is Python 3.10+.
 
 ## Using the playground
 
-- **Examples**: the chips above the editor load the scripts in `examples/`. Anything
+- **Examples**: the scripts in `examples/`, grouped as *Basics*, *Displays*,
+  *Communication* and *Input & output*; the chips load one. `#example=<name>` in the URL
+  (the landing page's Peripherals cards use it) opens an example directly. Anything
   else you type is kept as a draft in the browser (local storage).
 - **Live compilation**: the script is compiled 350 ms after you stop typing; untick
   *live* to compile only with **Compile** or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
@@ -52,12 +54,16 @@ as the interpreter is Python 3.10+.
   caret; the line is marked in the editor and **line N** jumps to it. The last good
   output stays visible, dimmed, until the script compiles again.
 - **top** limits compilation to one module and what it instantiates (the CLI's `--top`);
-  **line comments** annotates the Verilog with Python line numbers.
+  **line comments** annotates the Verilog with Python line numbers; **externs** (shown
+  when the design declares `Extern` modules) emits them as nothing, black-box stubs or
+  their simulation models.
 - **Tabs**: *Verilog* (copy or download the `.v`), *Schematic* (the interactive
   `py2verilog viz` viewer, drawn on demand), *Modules* (ports with types, registers,
-  memories, instances, and a link to each definition), *IR* (`py2verilog ir`), and
+  memories, instances, inout pads, extern parameters, and a link to each definition),
+  *Pins* (the board constraints from the script's `PINS` table as `.xdc`, `.pcf`, `.lpf`,
+  `.cst`, `.qsf` or `.sdc`, like `py2verilog pins`), *IR* (`py2verilog ir`), and
   *Verify* (random vectors through the Python reference model and Icarus Verilog; choose
-  the cycle count and seed).
+  the cycle count and seed; modules using externs without a model are shown as skipped).
 - **Share** puts the script, compressed, in the URL fragment (`#code=…`) and copies the
   link. The fragment never reaches a server.
 - Editor keys: <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd> indent and dedent the
@@ -88,10 +94,11 @@ short-lived Python process per request (at most four at a time) and talks to it 
 
 | Endpoint | Body | Response |
 | --- | --- | --- |
-| `GET /api/info` | — | `version`, `iverilog` (available?), `examples[]` |
-| `POST /api/compile` | `source`, `top?`, `lineComments?` | `verilog`, `ir`, `top`, `modules[]`, `warnings[]`, `elapsedMs` |
+| `GET /api/info` | — | `version`, `iverilog` (available?), `examples[]` (with `category`) |
+| `POST /api/compile` | `source`, `top?`, `lineComments?`, `externs?` (`omit`/`stub`/`model`) | `verilog`, `ir`, `top`, `modules[]`, `warnings[]`, `elapsedMs` |
 | `POST /api/schematic` | `source`, `top?`, `module?` | `html` (the `py2verilog viz` page) |
-| `POST /api/verify` | `source`, `top?`, `cycles?` (1–5000), `seed?` | `available`, `ok`, `results[]` per module |
+| `POST /api/verify` | `source`, `top?`, `cycles?` (1–5000), `seed?` | `available`, `ok`, `results[]` per module (`skipped` when it cannot be simulated) |
+| `POST /api/pins` | `source`, `top?`, `format` (`xdc`/`pcf`/`lpf`/`cst`/`qsf`/`sdc`) | `text`, `pins`, `unassigned[]` (a compile error if there is no `PINS` table) |
 
 The types are in `web/shared/api.ts`. A new field is added in `bridge.py`, then in
 `shared/api.ts`, then used in the UI; `npm run typecheck` checks both sides.

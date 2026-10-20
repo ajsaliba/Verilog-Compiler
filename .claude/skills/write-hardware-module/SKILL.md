@@ -55,7 +55,9 @@ class Accumulator(Module):
 - A variable that keeps growing inside an `if`/`match` (`acc = acc + x` in a loop under a branch) needs an annotation: `acc: UInt[8] = 0`.
 - Calling another `@module`/`Module` instantiates it; only at the top level of a function module or `@comb` method, never inside `if`/`match`/`@seq`.
 - Signed `//` and `%` round toward zero (Verilog), not toward -inf like Python.
-- Globals must be compile-time integers (`WIDTH = 8`); they become `localparam`s and can size types (`UInt[WIDTH + 1]`).
+- Globals are compile-time integers (`WIDTH = 8`, become `localparam`s and can size types) or tables (tuples, strings, comprehensions: ROMs when indexed by a signal).
+- Don't name signals after Verilog/SystemVerilog keywords (`bit`, `byte`, `wait`, `repeat`, `inside`, `logic`): they get a trailing `_`.
+- A module output used to compute one of its own inputs (`go` from `ready`) must be assigned in a *different* `@comb` method than the instantiation.
 
 ## Idioms
 
@@ -68,6 +70,16 @@ class Accumulator(Module):
 | FSM | `state: Reg[MyEnum] = MyEnum.IDLE` + `match self.state:` |
 | memory | `mem: Mem[UInt[8], 16]`; write in `@seq`: `self.mem[a] = d`; read anywhere |
 | set one bit | `y: UInt[8] = 0` then `y[i] = bit` |
+| lookup table / ROM | `SEG = (0x3F, 0x06, ...)` then `SEG[digit]`; `FONT[glyph][row]` for 2-D |
+| memory with contents | `text: Mem[UInt[7], 2400] = "HELLO"` |
+| parameter | `DIV: Param = 4` (use `self.DIV`), instantiate `Child(DIV=8)` |
+| other clock / edge | `@seq(clock="pix_clk")`, `@seq(edge="falling")`; `Child(clk=self.pix_clk)` |
+| active-low reset | `rst_n: AsyncResetN` |
+| bidirectional pin | `sda: InOut[Bool]`, `self.sda = tristate(0, self.pull_low)` |
+| vendor primitive | `class OBUFDS(Extern)` with ports, `Param`s and an optional `@comb` model |
+| board pins | `PINS = {"clk": pin("W5", clock_mhz=100), ...}` + `py2verilog pins` |
+
+For peripherals (displays, buses, IR, LEDs...) follow the `fpga-peripherals` skill.
 
 ## Finish
 
@@ -78,5 +90,6 @@ py2verilog viz design.py --open      # look at the circuit; see the visualize-ha
 ```
 
 When adding to `examples/`: give the module a docstring (it becomes a Verilog comment),
-add a behavioural test in `tests/test_simulation.py`, then run
+add a behavioural test in `tests/test_simulation.py` (peripherals: `tests/test_peripherals.py`),
+then run
 `python scripts/update_golden.py` and commit the new `tests/golden/<name>.v`.

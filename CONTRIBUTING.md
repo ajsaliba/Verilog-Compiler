@@ -57,7 +57,8 @@ See [docs/architecture.md](docs/architecture.md) before touching the frontend or
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | ruff, ruff format, mypy; pytest on Python 3.10–3.13 (Linux, with iverilog) plus Windows and macOS; golden-file drift check; web UI typecheck, server tests and build |
-| `hardware.yml` | compiles every example, `py2verilog verify` (2000 cycles/module), Verilator lint, Yosys synthesis; uploads the Verilog and the `py2verilog viz` schematics |
+| `hardware.yml` | compiles every example (externs as black-box stubs), `py2verilog verify` (2000 cycles/module), Verilator lint, Yosys synthesis; uploads the Verilog, the `py2verilog viz` schematics and every example's board constraints (`py2verilog pins`) |
+| `fpga.yml` | `scripts/fpga_build.py` per family: Yosys synthesis for iCE40, ECP5, Gowin and AMD 7-series, nextpnr place and route for iCE40 and ECP5; resources and Fmax in the run summary |
 | `pr-checks.yml` | Conventional-Commit title, template sections filled in, `size/*` label, golden changes acknowledged |
 | `labeler.yml` | `area: …`, `codegen change`, `docs`, `ci`… labels from changed paths (`.github/labeler.yml`) |
 | `labels.yml` | syncs label names/colours from `.github/labels.yml` |
@@ -82,4 +83,4 @@ Dependabot keeps GitHub Actions and Python tooling up to date (`.github/dependab
 
 `.claude/skills/` holds project skills that Claude Code loads automatically:
 `add-language-feature`, `debug-miscompile`, `verify-hardware`,
-`visualize-hardware`, `write-hardware-module`, `web-ui` and `release`. `CLAUDE.md` gives the project overview.
+`visualize-hardware`, `write-hardware-module`, `fpga-peripherals`, `web-ui` and `release`. `CLAUDE.md` gives the project overview.
