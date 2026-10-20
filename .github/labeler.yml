@@ -40,6 +40,10 @@
   - changed-files:
       - any-glob-to-any-file: src/py2verilog/viz/**
 
+"area: web":
+  - changed-files:
+      - any-glob-to-any-file: web/**
+
 "codegen change":
   - changed-files:
       - any-glob-to-any-file: tests/golden/**

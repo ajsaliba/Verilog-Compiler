@@ -22,6 +22,9 @@
 - name: "area: viz"
   color: "d4c5f9"
   description: Schematic visualisation (py2verilog viz)
+- name: "area: web"
+  color: "f5654a"
+  description: Browser playground (web/, Node.js server + React UI)
 - name: "codegen change"
   color: "d93f0b"
   description: Changes the generated Verilog (golden files updated)
