@@ -28,7 +28,7 @@ from .context import Ctx
 from .rewrite import assigned_keys, calls_any, contains
 
 if TYPE_CHECKING:
-    from .program import Program
+    from .program import Program, Table
 
 MAX_UNROLL = 4096
 MAX_TYPE_ITERATIONS = 12
@@ -65,7 +65,12 @@ class Frame:
         return None
 
     def instantiate(
-        self, module: str, args: list[ir.Expr], kwargs: dict[str, ir.Expr], node: ast.AST
+        self,
+        module: str,
+        args: list[ir.Expr],
+        kwargs: dict[str, ir.Expr],
+        node: ast.AST,
+        params: dict[str, ir.ParamValue] | None = None,
     ) -> list[ir.Expr]:
         raise LowerError(
             "submodules can only be instantiated at the top level of a function module or "
@@ -134,6 +139,9 @@ class ExprLowerer:
             return ir.Const(const_type(v), v, name=node.id)
         if node.id in p.enums:
             raise self.err(f"enum '{node.id}' is a type; use one of its members", node)
+        if node.id in p.tables:
+            raise self.err(f"table '{node.id}' must be indexed: {node.id}[i]", node,
+                           hint="tables are read one element at a time (or iterated in a for loop)")  # fmt: skip
         if node.id in p.module_defs or node.id in p.helper_defs:
             raise self.err(f"'{node.id}' must be called", node)
         if node.id == "self":
@@ -143,6 +151,10 @@ class ExprLowerer:
     def _Attribute(self, node: ast.Attribute) -> ir.Expr:
         v = node.value
         if isinstance(v, ast.Name) and v.id == "self":
+            cls = self.ctx.cls
+            if cls is not None and node.attr in cls.params:
+                value = cls.params[node.attr]
+                return ir.Const(const_type(value), value, name=node.attr)
             return self.frame.read_self(node.attr, node)
         if isinstance(v, ast.Name) and v.id in self.p.enums:
             return self.p.enum_const(v.id, node.attr, node)
@@ -199,9 +211,15 @@ class ExprLowerer:
         result: ir.Expr | None = None
         for op, right_node in zip(node.ops, node.comparators, strict=True):
             if isinstance(op, ast.In | ast.NotIn):
-                if not isinstance(right_node, ast.Tuple | ast.List | ast.Set):
-                    raise self.err("'in' needs a literal tuple/list of values", right_node)
-                opts = [self.lower(e) for e in right_node.elts]
+                if isinstance(right_node, ast.Tuple | ast.List | ast.Set):
+                    opts = [self.lower(e) for e in right_node.elts]
+                else:
+                    seq = (
+                        self.p.const_sequence(right_node) if self._names_table(right_node) else None
+                    )
+                    if seq is None or any(not isinstance(v, int) for v in seq):
+                        raise self.err("'in' needs a tuple of values or a table", right_node)
+                    opts = [sem.fold(v) for v in seq]
                 if not opts:
                     term: ir.Expr = ir.Const(BOOL, int(isinstance(op, ast.NotIn)))
                 elif isinstance(op, ast.In):
@@ -232,6 +250,9 @@ class ExprLowerer:
     # ------------------------------------------------------- subscripts
 
     def _Subscript(self, node: ast.Subscript) -> ir.Expr:
+        chain = self._table_chain(node)
+        if chain is not None:
+            return self._table_read(chain[0], chain[1], node)
         v = node.value
         if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name) and v.value.id == "self":
             mem = self.frame.self_mem(v.attr)
@@ -243,6 +264,83 @@ class ExprLowerer:
                 return ir.MemRead(mem.type.elem, mem, self._unsigned_index(addr))
         base = self.lower(v)
         return self.subscript(base, node)
+
+    def _table_chain(self, node: ast.Subscript) -> tuple[Table, list[ast.expr]] | None:
+        """``T[i][j]`` -> (T, [i, j]) when the innermost base names a table."""
+        idx: list[ast.expr] = []
+        cur: ast.expr = node
+        while isinstance(cur, ast.Subscript):
+            idx.append(cur.slice)
+            cur = cur.value
+        if isinstance(cur, ast.Name) and self.frame.read_var(cur.id, cur) is not None:
+            return None  # a local variable shadows the table
+        table = self.p.table_ref(cur)
+        if table is None:
+            return None
+        # Subscripts beyond the table's dimensions select bits of the element:
+        # leave them to the outer nodes (`T[i][3]` is bit 3 of `T[i]`).
+        if len(idx) > _depth(table.values):
+            return None
+        return table, idx[::-1]
+
+    def _table_read(self, table: Table, idx_nodes: list[ast.expr], node: ast.Subscript) -> ir.Expr:
+        """A table element: a constant, or a ROM read for signal indices."""
+        if any(isinstance(i, ast.Slice) for i in idx_nodes):
+            raise self.err("table slices only exist at compile time (in loops, len(), ...)", node)
+        idx = [self.lower(i) for i in idx_nodes]
+        shape = table.shape
+        if all(isinstance(i, ir.Const) for i in idx):
+            value: object = table.values
+            for i, n in zip(idx, idx_nodes, strict=True):
+                assert isinstance(i, ir.Const)
+                if not isinstance(value, tuple):
+                    raise self.err(f"table '{table.name}' has fewer dimensions", n)
+                k = i.value + (len(value) if i.value < 0 else 0)
+                if not 0 <= k < len(value):
+                    raise self.err(f"index {i.value} is out of range for {len(value)} elements", n)
+                value = value[k]
+            if isinstance(value, tuple):
+                raise self.err(f"'{table.name}' has more dimensions; index it again", node)
+            assert isinstance(value, int)
+            return ir.Const(table.elem, value)
+        if shape is None:
+            raise self.err(f"table '{table.name}' has rows of different lengths and can only "
+                           "be indexed with constants", node)  # fmt: skip
+        if len(idx) != len(shape):
+            raise self.err(
+                f"table '{table.name}' has {len(shape)} dimensions; index every one of them", node
+            )
+        fn = self.ctx.compiler.table_function(table)
+        aw = fn.args[0].htype.width
+        guards: list[ir.Expr] = []
+        addr: ir.Expr | None = None
+        stride = len(fn.table or ())
+        for e, dim, n in zip(idx, shape, idx_nodes, strict=True):
+            stride //= dim
+            if isinstance(e, ir.Const):
+                k = e.value + (dim if e.value < 0 else 0)
+                if not 0 <= k < dim:
+                    raise self.err(f"index {e.value} is out of range for {dim} elements", n)
+                e = sem.fold(k)
+            else:
+                e = self._unsigned_index(e)
+                if (len(shape) > 1 and e.type.max >= dim) or e.type.width > aw:
+                    guards.append(sem.compare("<", e, sem.fold(dim)))
+            if stride > 1:
+                e = (
+                    sem.binop("<<", e, sem.fold(stride.bit_length() - 1))
+                    if stride & (stride - 1) == 0
+                    else sem.binop("*", e, sem.fold(stride))
+                )
+            addr = e if addr is None else sem.binop("+", addr, e)
+        assert addr is not None
+        read: ir.Expr = ir.Call(table.elem, fn, (sem.cast(addr, HWType(aw)),))
+        if guards:
+            ok = guards[0]
+            for g in guards[1:]:
+                ok = sem.logic("and", ok, g)
+            read = sem.mux(ok, read, ir.Const(table.elem, 0))
+        return read
 
     def _unsigned_index(self, idx: ir.Expr) -> ir.Expr:
         if idx.type.signed and not isinstance(idx, ir.Const):
@@ -292,6 +390,8 @@ class ExprLowerer:
             n = f.id
             if n in p.enums:
                 return self._cast_call(node, p.enums[n].type)
+            if n in p.tables:
+                raise self.err(f"table '{n}' is indexed with [], not called", node)
             if n in p.module_defs:
                 outs = self._instantiate(node)
                 if len(outs) != 1:
@@ -349,16 +449,51 @@ class ExprLowerer:
             if len(node.args) != 1:
                 raise self.err("clog2() takes one argument", node)
             return sem.fold(max(1, (self.const_int(node.args[0]) - 1).bit_length()))
+        if name == "popcount":
+            (a,) = self._args(node, 1)
+            return popcount(a)
+        if name == "tristate":
+            value, enable = self._args(node, 2)
+            if isinstance(value, ir.Tristate) or isinstance(enable, ir.Tristate):
+                raise self.err("tristate() cannot be nested", node)
+            return ir.Tristate(value.type.plain(), value, sem.truthy(enable))
         raise self.err(f"'{name}' cannot be used in an expression", node)
 
     def _instantiate(self, node: ast.Call) -> list[ir.Expr]:
         assert isinstance(node.func, ast.Name)
         args = self._args_kw(node)
-        kwargs = {kw.arg: self.lower(kw.value) for kw in node.keywords if kw.arg}
+        mdef = self.p.module_defs[node.func.id]
+        kwargs: dict[str, ir.Expr] = {}
+        params: dict[str, ir.ParamValue] = {}
+        for kw in node.keywords:
+            if kw.arg in mdef.params:
+                params[kw.arg] = self.param_value(kw.value)
+            elif kw.arg:
+                kwargs[kw.arg] = self.lower(kw.value)
         try:
-            return self.frame.instantiate(node.func.id, args, kwargs, node)
+            return self.frame.instantiate(node.func.id, args, kwargs, node, params)
         except LowerError as exc:
             raise self.err(str(exc), node) from None
+
+    def param_value(self, node: ast.expr) -> ir.ParamValue:
+        """A parameter given at an instantiation (loop variables are constants here)."""
+        if isinstance(node, ast.Constant) and isinstance(node.value, str | float):
+            return node.value
+        table = self.p.table_ref(node)
+        if table is not None and table.text is not None:
+            return table.text
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Subscript)
+            and self.p.dsl_name(node.func.value) in ("UInt", "SInt")
+        ):
+            e = self.lower(node)
+            if isinstance(e, ir.Const):
+                return ir.SizedParam(e.value & ((1 << e.type.width) - 1), e.type.width)
+        e = self.lower(node)
+        if not isinstance(e, ir.Const):
+            raise self.err("module parameters must be compile-time constants", node)
+        return e.value
 
     def _args_kw(self, node: ast.Call) -> list[ir.Expr]:
         if any(isinstance(a, ast.Starred) for a in node.args) or any(
@@ -392,8 +527,34 @@ class ExprLowerer:
     # ------------------------------------------------------- builtins
 
     def _builtin_len(self, node: ast.Call) -> ir.Expr:
+        if len(node.args) == 1 and self._names_table(node.args[0]):
+            seq = self.p.const_sequence(node.args[0])
+            if seq is not None:
+                return sem.fold(len(seq))
         (a,) = self._args(node, 1)
         return sem.fold(a.type.width)
+
+    def _names_table(self, node: ast.expr) -> bool:
+        """Whether an expression is a compile-time sequence rather than a signal."""
+        if isinstance(node, ast.Constant):
+            return isinstance(node.value, str | bytes)
+        if isinstance(node, ast.Tuple | ast.List):
+            return True
+        while isinstance(node, ast.Subscript):
+            node = node.value
+        if isinstance(node, ast.Name):
+            return self.frame.read_var(node.id, node) is None and node.id in self.p.tables
+        return False
+
+    def _builtin_ord(self, node: ast.Call) -> ir.Expr:
+        if (
+            len(node.args) == 1
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+            and len(node.args[0].value) == 1
+        ):
+            return sem.fold(ord(node.args[0].value))
+        raise self.err("ord() takes a one-character string literal", node)
 
     def _builtin_bool(self, node: ast.Call) -> ir.Expr:
         (a,) = self._args(node, 1)
@@ -815,8 +976,13 @@ def unroll_values(
     elif isinstance(it, ast.Tuple | ast.List):
         values = [expr.const_int(e, "a loop value") for e in it.elts]
     else:
-        raise p.error("loops must iterate over range(...) or a literal tuple of constants", it,
-                      hint="loops are unrolled at compile time")  # fmt: skip
+        seq = (
+            p.const_sequence(it) if expr._names_table(it) or not isinstance(it, ast.Name) else None
+        )
+        if seq is None or any(not isinstance(v, int) for v in seq):
+            raise p.error("loops must iterate over range(...), a table or a tuple of constants",
+                          it, hint="loops are unrolled at compile time")  # fmt: skip
+        values = list(seq)
     if len(values) > MAX_UNROLL:
         raise p.error(f"loop has {len(values)} iterations (limit {MAX_UNROLL})", s)
     return _Rebinder(values, consts, s.target.id)
@@ -876,7 +1042,32 @@ def check_misc_stmt(p: Program, expr: ExprLowerer, s: ast.stmt) -> list[ir.Stmt]
 
 def _a(kind: str | None) -> str:
     return {"input": "an input", "wire": "a wire", "mem": "a memory", "clock": "a clock",
-            "reset": "a reset", "async_reset": "a reset"}.get(kind or "", "not a register")  # fmt: skip
+            "inout": "an inout pad", "reset": "a reset", "async_reset": "a reset",
+            "reset_n": "a reset", "async_reset_n": "a reset"}.get(kind or "", "not a register")  # fmt: skip
+
+
+def _depth(values: object) -> int:
+    """How many subscripts reach an element of a (nested) table."""
+    depth = 0
+    while isinstance(values, tuple) and values:
+        values = values[0]
+        depth += 1
+    return depth
+
+
+def popcount(a: ir.Expr) -> ir.Expr:
+    """The number of set bits of ``a``: a balanced adder tree of its bits."""
+    w = a.type.width
+    if isinstance(a, ir.Const):
+        return sem.fold(bin(a.value & ((1 << w) - 1)).count("1"))
+    terms = [sem.index(a, sem.fold(i)) for i in range(w)]
+    while len(terms) > 1:
+        terms = [
+            sem.binop("+", terms[i], terms[i + 1]) if i + 1 < len(terms) else terms[i]
+            for i in range(0, len(terms), 2)
+        ]
+    exact = HWType(w.bit_length())
+    return terms[0] if terms[0].type == exact else sem.cast(terms[0], exact)
 
 
 # ============================================================================
@@ -932,6 +1123,9 @@ class CombBody(Frame):
         if cls is None:
             raise LowerError("`self` is only available inside Module methods")
         key = f"self.{attr}"
+        if cls.kinds.get(attr) == "inout":  # always the pad's value, even while driving it
+            pad = cls.signals[attr]
+            return ir.Ref(pad.htype, pad)
         if key in self.env:
             return self._read_info(key, self.env[key], node)
         sig = cls.signals.get(attr)
@@ -951,10 +1145,17 @@ class CombBody(Frame):
         return None
 
     def instantiate(
-        self, module: str, args: list[ir.Expr], kwargs: dict[str, ir.Expr], node: ast.AST
+        self,
+        module: str,
+        args: list[ir.Expr],
+        kwargs: dict[str, ir.Expr],
+        node: ast.AST,
+        params: dict[str, ir.ParamValue] | None = None,
     ) -> list[ir.Expr]:
-        sub = self.ctx.compiler.module(module, node)
-        outs = self.unit.instantiate(sub, args, kwargs, self.p.diag.loc(node))
+        sub = self.ctx.compiler.module(module, node, params)
+        outs = self.unit.instantiate(
+            sub, args, kwargs, self.p.diag.loc(node), params if sub.extern else None
+        )
         for o in outs:
             assert isinstance(o, ir.Ref)
             self.versions.add(o.sig)
@@ -1015,6 +1216,13 @@ class CombBody(Frame):
                 self.new_version(k, v, s)
         elif isinstance(s, ast.Pass):
             pass
+        elif (
+            isinstance(s, ast.Expr)
+            and isinstance(s.value, ast.Call)
+            and isinstance(s.value.func, ast.Name)
+            and s.value.func.id in self.p.module_defs
+        ):
+            self.expr.lower_multi(s.value)  # an instance used only for its pads / side effects
         else:
             check_misc_stmt(self.p, self.expr, s)
 
@@ -1084,7 +1292,7 @@ class CombBody(Frame):
             raise self.err(f"register 'self.{attr}' can only be assigned in @seq logic", s)
         if kind == "mem":
             raise self.err("memory writes must happen in @seq logic", s)
-        if kind not in ("output", "wire"):
+        if kind not in ("output", "wire", "inout"):
             raise self.err(f"'self.{attr}' is {_a(kind)} and cannot be assigned", s)
         return f"self.{attr}"
 
@@ -1125,7 +1333,10 @@ class CombBody(Frame):
 
     def new_version(self, key: str, value: ir.Expr, node: ast.AST) -> None:
         fixed = self.fixed_type(key)
-        if fixed is not None:
+        if isinstance(value, ir.Tristate):
+            if fixed is not None:
+                value = ir.Tristate(fixed, sem.cast(value.value, fixed), value.enable)
+        elif fixed is not None:
             value = sem.cast(value, fixed)
         if isinstance(value, ir.Const | ir.Ref):
             # Constants and plain signals need no new net: bind the name to them.

@@ -69,12 +69,22 @@ class _Marker:
 
 Input = _Marker("Input")
 Output = _Marker("Output")
+InOut = _Marker("InOut")
+"""A bidirectional pad: ``sda: InOut[Bool]``; drive it with :func:`tristate`."""
 Reg = _Marker("Reg")
 Wire = _Marker("Wire")
 Mem = _Marker("Mem")
+Rom = _Marker("Rom")
+"""Element type of a global table: ``FONT: Rom[UInt[8]] = (...)``."""
+Param = _Marker("Param")
+"""A compile-time module parameter: ``BAUD_DIV: Param = 868``."""
 Clock = _Marker("Clock")
 Reset = _Marker("Reset")
 AsyncReset = _Marker("AsyncReset")
+ResetN = _Marker("ResetN")
+"""Active-low synchronous reset."""
+AsyncResetN = _Marker("AsyncResetN")
+"""Active-low asynchronous reset."""
 
 
 def module(fn: F) -> F:
@@ -89,14 +99,34 @@ def comb(fn: F) -> F:
     return fn
 
 
-def seq(fn: F) -> F:
-    """Mark a :class:`Module` method as clocked logic (``always @(posedge clk)``)."""
-    fn.__py2verilog_seq__ = True  # type: ignore[attr-defined]
-    return fn
+def seq(
+    fn: F | None = None,
+    *,
+    clock: str | None = None,
+    reset: str | None = None,
+    edge: str = "rising",
+) -> Any:
+    """Mark a :class:`Module` method as clocked logic (``always @(posedge clk)``).
+
+    ``@seq(clock="pix_clk", reset="pix_rst", edge="falling")`` picks another clock,
+    reset or the falling edge.
+    """
+
+    def mark(f: F) -> F:
+        f.__py2verilog_seq__ = {"clock": clock, "reset": reset, "edge": edge}  # type: ignore[attr-defined]
+        return f
+
+    return mark(fn) if fn is not None else mark
 
 
 class Module:
     """Base class for modules described as classes (ports, registers, logic)."""
+
+
+class Extern(Module):
+    """A module implemented outside the design: a vendor primitive (PLL, ``OBUFDS``,
+    ``OSERDESE2``...) or your own Verilog IP. Declare its ports and ``Param``s; optional
+    ``@comb`` / ``@seq`` methods are its simulation model. Its Verilog is not emitted."""
 
 
 def _compile_only(name: str) -> Callable[..., Any]:
@@ -123,16 +153,44 @@ reduce_or = _compile_only("reduce_or")
 reduce_and = _compile_only("reduce_and")
 reduce_xor = _compile_only("reduce_xor")
 
+popcount = _compile_only("popcount")
+"""``popcount(x)`` -> the number of set bits of ``x``."""
+
+tristate = _compile_only("tristate")
+"""``self.pad = tristate(value, enable)`` -> ``assign pad = enable ? value : 'bz``."""
+
+
+def pin(
+    loc: str | list[str] | tuple[str, ...],
+    *,
+    io: str | None = None,
+    clock_mhz: float | None = None,
+    pull: str | None = None,
+    drive: int | None = None,
+) -> dict[str, Any]:
+    """A board pin assignment for ``PINS = {"port": pin("E3", io="LVCMOS33")}``.
+
+    ``loc`` is a package pin, or a list of pins for a bus (least significant bit first).
+    """
+    return {"loc": loc, "io": io, "clock_mhz": clock_mhz, "pull": pull, "drive": drive}
+
+
 __all__ = [
     "AsyncReset",
+    "AsyncResetN",
     "Bool",
     "Clock",
+    "Extern",
+    "InOut",
     "Input",
     "Mem",
     "Module",
     "Output",
+    "Param",
     "Reg",
     "Reset",
+    "ResetN",
+    "Rom",
     "SInt",
     "UInt",
     "Wire",
@@ -140,9 +198,12 @@ __all__ = [
     "clog2",
     "comb",
     "module",
+    "pin",
+    "popcount",
     "reduce_and",
     "reduce_or",
     "reduce_xor",
     "rep",
     "seq",
+    "tristate",
 ]

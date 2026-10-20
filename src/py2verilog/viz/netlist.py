@@ -14,6 +14,9 @@ backend prints, so every named net is a Verilog signal of the generated module.
   feeding one ``reg`` cell per register it writes; the clock and reset are wired
   to every register. Memories are ``mem`` cells written by the ``seq`` cell.
 * A submodule instance is an ``instance`` cell whose pins are the child's ports.
+  Extern modules (vendor primitives) are ``extern`` instance cells.
+* An ``inout`` pad is drawn twice: an ``input`` cell for the value read from the
+  pad and an ``output`` cell for its driver (a ``tristate`` buffer or a submodule).
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from dataclasses import dataclass, field
 
 from .. import ir
 from ..hwtypes import HWType
-from ..irdump import stmts_str
+from ..irdump import stmts_str, table_preview
 
 _OP_LABELS = {"and": "&&", "or": "||", "not": "!", "red_or": "|", "red_and": "&", "red_xor": "^"}
 _OP_TITLES = {
@@ -49,6 +52,7 @@ _OP_TITLES = {
     "red_or": "OR reduction",
     "red_and": "AND reduction",
     "red_xor": "XOR reduction",
+    "tristate": "tristate buffer",
 }
 
 
@@ -278,8 +282,17 @@ class _Builder:
             self.connect(_SigRef(e.mem), cell, 0)
             self.connect(self.expr(e.addr), cell, 1)
             return _Src(cell.id, 0, w)
+        if isinstance(e, ir.Tristate):
+            return self.cell_of(
+                e, "op", "TRI", ["d", "en"], [e.value, e.enable], f"tristate buffer, {w} bits"
+            )
         if isinstance(e, ir.Call):
             f = e.func
+            if f.table is not None:
+                src = self.cell_of(e, "call", f"{f.name}[ ]", ["addr"], list(e.args),
+                                   f"ROM {f.name}: {len(f.table)} words of {f.ret_type}")  # fmt: skip
+                self.by_id[src.cell].detail = _function_text(f)
+                return src
             src = self.cell_of(
                 e,
                 "call",
@@ -318,8 +331,10 @@ class _Builder:
         m = self.m
         outputs: list[tuple[ir.Signal, Cell]] = []
         for p in m.ports:
-            if p.kind is ir.SigKind.INPUT:
+            if p.kind in (ir.SigKind.INPUT, ir.SigKind.INOUT):
                 role = "" if p.role is ir.Role.DATA else f" ({p.role.value})"
+                if p.kind is ir.SigKind.INOUT:
+                    role = " (inout pad, value read)"
                 cell = self.new(
                     "input",
                     p.name,
@@ -341,7 +356,9 @@ class _Builder:
                 self.mem_cells[s] = cell
                 self.drivers[s] = _Src(cell.id, 0, _width(s.type))
         for item in m.items:
-            if isinstance(item, ir.ContAssign):
+            if isinstance(item, ir.ContAssign) and item.target.kind is ir.SigKind.INOUT:
+                self.pad_driver(item.target, self.expr(item.value), item.loc)
+            elif isinstance(item, ir.ContAssign):
                 self.drivers[item.target] = self.expr(item.value)
             elif isinstance(item, ir.AlwaysComb):
                 self.always_comb(item)
@@ -419,9 +436,9 @@ class _Builder:
         writes = self._writes(blk.reset_body + blk.body)
         reads = self._reads(blk.body, {blk.clock} | ({blk.reset} if blk.reset else set()))
         reads += [s for s in self._reads(blk.reset_body, set()) if s not in reads]
-        edge = f"posedge {blk.clock.name}"
+        edge = f"{'negedge' if blk.negedge else 'posedge'} {blk.clock.name}"
         if blk.reset is not None and blk.async_reset:
-            edge += f" or posedge {blk.reset.name}"
+            edge += f" or {'negedge' if blk.reset_active_low else 'posedge'} {blk.reset.name}"
         detail = stmts_str(blk.body, 0)
         if blk.reset is not None and blk.reset_body:
             detail = [
@@ -471,16 +488,33 @@ class _Builder:
                 self.connect(_SigRef(blk.reset), reg, 2)
             self.drivers[s] = _Src(reg.id, 0, w)
 
+    def pad_driver(self, pad: ir.Signal, val: _Val, loc: object) -> None:
+        cell = self.new(
+            "output",
+            pad.name,
+            inputs=[Pin(pad.name, pad.htype.width)],
+            title=f"inout {pad.name}: {pad.type} (pad driver)",
+            line=_line(loc),
+        )
+        self.connect(val, cell, 0)
+
     def instance(self, inst: ir.Instance) -> None:
         child = inst.module
-        ins, outs = child.inputs, child.outputs
+        ins, outs, pads = child.inputs, child.outputs, child.inouts
+        params = ", ".join(f"{k}={v!r}" for k, v in inst.params.items())
+        title = (
+            f"extern module {child.name}" + (f" #({params})" if params else "")
+            if child.extern
+            else f"instance of module {child.name}"
+        )
+        black_box = child.extern and not child.has_model  # no schematic to open
         cell = self.new(
             "instance",
-            inst.name,
+            f"{inst.name} : {child.name}" if black_box else inst.name,
             inputs=[Pin(p.name, p.htype.width) for p in ins],
-            outputs=[Pin(p.name, p.htype.width) for p in outs],
-            target=child.name,
-            title=f"instance of module {child.name}",
+            outputs=[Pin(p.name, p.htype.width) for p in [*outs, *pads]],
+            target=None if black_box else child.name,
+            title=title,
             line=_line(inst.loc),
         )
         for i, p in enumerate(ins):
@@ -489,10 +523,17 @@ class _Builder:
         for i, p in enumerate(outs):
             if p.name in inst.conns:
                 self.drivers[inst.output_signal(p.name)] = _Src(cell.id, i, p.htype.width)
+        for i, p in enumerate(pads, start=len(outs)):
+            pad = inst.conns[p.name]
+            assert isinstance(pad, ir.Ref)
+            self.pad_driver(pad.sig, _Src(cell.id, i, p.htype.width), inst.loc)
 
 
 def _function_text(f: ir.Function) -> str:
     args = ", ".join(f"{a.name}: {a.type}" for a in f.args)
+    if f.table is not None:
+        return "\n".join([f"ROM {f.name}[{args}] -> {f.ret_type}",
+                          f"  {len(f.table)} words: {table_preview(f.table, 64)}"])  # fmt: skip
     return "\n".join([f"def {f.name}({args}) -> {f.ret_type}:", *stmts_str(f.body, 1)])
 
 
@@ -502,8 +543,11 @@ def build_schematic(m: ir.Module) -> Schematic:
 
 
 def build_schematics(design: ir.Design) -> list[Schematic]:
-    """One schematic per module, top module first, then its submodules."""
-    return [build_schematic(m) for m in reversed(design.modules)]
+    """One schematic per module, top module first, then its submodules.
+
+    Extern modules have a schematic only when they carry a simulation model.
+    """
+    return [build_schematic(m) for m in reversed(design.modules) if not m.extern or m.has_model]
 
 
 __all__ = ["Cell", "Edge", "Pin", "Schematic", "build_schematic", "build_schematics"]
