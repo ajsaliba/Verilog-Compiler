@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CompileResponse,
   CompileSuccess,
@@ -18,23 +18,34 @@ import {
   CopyButton,
   Em,
   IconAlert,
+  IconCode,
   IconDownload,
+  IconExpand,
   IconPlay,
   IconShare,
+  IconShrink,
+  IconSliders,
   SectionHeader,
   Spinner,
+  Switch,
   Tabs,
   cx,
+  usePopover,
 } from "../ui.tsx";
 import { Editor, type EditorHandle } from "./Editor.tsx";
+import { ExamplePicker } from "./ExamplePicker.tsx";
 import { Empty, IrPane, ModulesPane, PinsPane, SchematicPane, VerifyPane, VerilogPane } from "./Panes.tsx";
 
 type Tab = "verilog" | "schematic" | "modules" | "pins" | "ir" | "verify";
-const CATEGORY_ORDER = ["Basics", "Displays", "Communication", "Input & output"];
+/** Below `lg` the editor and the output share one pane; this picks which one shows. */
+type View = "code" | "output";
 /** `#example=vga` opens an example (links from the landing page). */
 const hashExample = () => /^#example=([\w-]+)$/.exec(window.location.hash)?.[1] ?? null;
 const DRAFT_KEY = "py2v-draft";
+const SPLIT_KEY = "py2v-split";
 const DEFAULT_EXAMPLE = "counter";
+const narrow = () => window.matchMedia("(max-width: 1023.98px)").matches;
+const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 const FALLBACK = `from py2verilog import UInt, module
 
@@ -52,7 +63,105 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const exampleTitle = (name: string) => name.replace(/_/g, " ");
+/** The editor/output split on wide screens: drag, arrow keys, or double-click to reset. */
+function useSplit() {
+  const [split, setSplit] = useState(() => {
+    const v = Number(load(SPLIT_KEY));
+    return v >= 0.25 && v <= 0.75 ? v : 0.5;
+  });
+  const [dragging, setDragging] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const clamp = (v: number) => Math.min(0.75, Math.max(0.25, v));
+  const commit = (v: number) => {
+    setSplit(clamp(v));
+    save(SPLIT_KEY, clamp(v).toFixed(3));
+  };
+  const handle = {
+    role: "separator",
+    tabIndex: 0,
+    "aria-orientation": "vertical" as const,
+    "aria-label": "Resize the editor and output panes",
+    "aria-valuemin": 25,
+    "aria-valuemax": 75,
+    "aria-valuenow": Math.round(split * 100),
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDragging(true);
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      const r = body.current?.getBoundingClientRect();
+      if (dragging && r) setSplit(clamp((e.clientX - r.left) / r.width));
+    },
+    onPointerUp: () => {
+      setDragging(false);
+      save(SPLIT_KEY, split.toFixed(3));
+    },
+    onDoubleClick: () => commit(0.5),
+    onKeyDown: (e: KeyboardEvent) => {
+      const step = e.key === "ArrowLeft" ? -0.05 : e.key === "ArrowRight" ? 0.05 : 0;
+      if (!step) return;
+      e.preventDefault();
+      commit(split + step);
+    },
+  };
+  return { split, dragging, body, handle };
+}
+
+/** Full-screen workbench: Escape leaves it, and the page underneath stops scrolling. */
+function useFullscreen() {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setFull(false);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      root.style.overflow = before;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
+  return [full, setFull] as const;
+}
+
+function ToolButton({ label, onClick, children, className, ...rest }: { label: string; onClick?: () => void; children: ReactNode; className?: string; "aria-expanded"?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cx("grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg", className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+function OptionsMenu({ children }: { children: ReactNode }) {
+  const { open, setOpen, ref } = usePopover();
+  return (
+    <div ref={ref} className="sm:relative">
+      <ToolButton label="Compiler options" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cx(open && "bg-surface text-fg")}>
+        <IconSliders />
+      </ToolButton>
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Compiler options"
+          className="absolute top-full z-40 mt-2 origin-top-right max-sm:inset-x-2 sm:right-0 sm:w-72 animate-[pop_0.16s_var(--ease-out-soft)] rounded-xl border border-line bg-elevated p-2 shadow-panel"
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const optionLabel = "px-2 pt-1 pb-1.5 font-mono text-[10.5px] font-semibold tracking-[0.1em] text-muted uppercase";
+const optionSelect = "mx-2 mb-2 w-[calc(100%-1rem)] cursor-pointer rounded-md border border-line bg-page px-2.5 py-2 font-mono text-xs text-fg outline-none focus:border-line-strong";
 
 export function Playground({ info, infoError }: { info?: InfoResponse; infoError?: string }) {
   const examples = info?.examples ?? [];
@@ -61,7 +170,6 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
   const [top, setTop] = useState("");
   const [lineComments, setLineComments] = useState(false);
   const [externs, setExterns] = useState<ExternMode>("omit");
-  const [category, setCategory] = useState("Basics");
   const [live, setLive] = useState(true);
   const [tab, setTab] = useState<Tab>("verilog");
   const editor = useRef<EditorHandle>(null);
@@ -87,7 +195,6 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
     if (source === null) return;
     const match = examples.find((e) => e.source === source);
     setExample(match?.name ?? null);
-    if (match) setCategory(match.category);
     save(DRAFT_KEY, match ? null : source);
   }, [source, examples]);
 
@@ -222,11 +329,18 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examples]);
 
-  const categories = CATEGORY_ORDER.filter((c) => examples.some((e) => e.category === c));
-  const shown = examples.filter((e) => e.category === category);
-  const hasExterns = !!ok?.modules.some((m) => m.extern);
+  const [view, setView] = useState<View>("code");
+  const [full, setFull] = useFullscreen();
+  const { split, dragging, body, handle } = useSplit();
+  // On a narrow screen, compiling by hand shows what it produced.
+  const run = () => {
+    compile();
+    if (narrow()) setView("output");
+  };
 
+  const hasExterns = !!ok?.modules.some((m) => m.extern);
   const selected = examples.find((e) => e.name === example);
+  const fileName = `${example ?? "playground"}.py`;
   const verilogLines = useMemo(() => (ok ? ok.verilog.split("\n").length - 1 : 0), [ok]);
   const tabs = [
     { id: "verilog" as const, label: "Verilog" },
@@ -236,73 +350,159 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
     { id: "ir" as const, label: "IR" },
     { id: "verify" as const, label: "Verify" },
   ];
+  const failed = !!serverError || !!error;
+  const statusDot = cx("size-2 shrink-0 rounded-full", failed ? "bg-danger" : ok ? "bg-sea" : "bg-line-strong", compiling && "animate-pulse");
+  const statusText = serverError
+    ? "server unreachable"
+    : error
+      ? `error${error.line ? ` at line ${error.line}:${error.col}` : ""}`
+      : compiling && !ok
+        ? "compiling…"
+        : ok
+          ? `compiled in ${ok.elapsedMs.toFixed(1)} ms`
+          : "waiting";
+
+  const errorCard = error && (
+    <div role="alert" className="absolute inset-x-3 bottom-3 z-10 max-h-[70%] overflow-auto rounded-lg border border-danger/40 bg-elevated/95 p-4 shadow-panel backdrop-blur scrollbar-thin">
+      <div className="flex items-start gap-3">
+        <IconAlert className="mt-0.5 text-danger" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{error.message}</p>
+          {error.hint && <p className="mt-1 text-sm text-muted">hint: {error.hint}</p>}
+          <pre className="mt-3 overflow-x-auto font-mono text-[11.5px] leading-5 text-fg-2 scrollbar-thin">{error.formatted}</pre>
+        </div>
+        {error.line && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setView("code");
+              editor.current?.goto(error.line!, error.col ?? 1);
+            }}
+          >
+            line {error.line}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <section id="playground" className="border-b border-line px-4 py-20 sm:px-6 sm:py-24">
       <div className="mx-auto max-w-[90rem]">
         <SectionHeader eyebrow="Playground" title={<>Write Python. Get <Em>gates</Em>.</>}>
-          Edit on the left; the Verilog, schematic and module summary update as you type. Press{" "}
-          <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">Ctrl</kbd>+
-          <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">Enter</kbd> to compile
-          by hand.
+          <span className="max-lg:hidden">Edit on the left; the Verilog, schematic and module summary update as you type.</span>
+          <span className="lg:hidden">Edit the Python, then switch to Output for the Verilog, schematic and module summary.</span>
+          <span className="pointer-coarse:hidden">
+            {" "}Press <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">{MOD_KEY}</kbd>+
+            <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">Enter</kbd> to compile by hand.
+          </span>
         </SectionHeader>
 
-        {/* Examples, by category */}
-        {categories.length > 1 && (
-          <Tabs
-            label="Example categories"
-            value={category}
-            onChange={setCategory}
-            items={categories.map((c) => ({
-              id: c,
-              label: c,
-              badge: <span className="text-muted">{examples.filter((e) => e.category === c).length}</span>,
-            }))}
-            className="mb-2"
-          />
-        )}
-        <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div role="group" aria-label="Examples" className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-            {shown.map((e) => (
+        {/* The workbench: toolbar, editor | output, status bar. Full screen pins it to the viewport. */}
+        <div
+          data-spotlight
+          className={cx(
+            "flex flex-col border-line bg-surface",
+            full ? "fixed inset-0 z-[60] h-dvh" : "spot-border rounded-xl border shadow-panel",
+          )}
+        >
+          {/* Toolbar */}
+          <div className={cx("relative z-30 flex items-center gap-1.5 border-b border-line bg-surface px-2 py-2 sm:gap-2 sm:px-3", !full && "rounded-t-xl")}>
+            <ExamplePicker examples={examples} current={example} fileName={fileName} onPick={pick} />
+            {!example && source !== null && <Badge>edited</Badge>}
+            <p className="hidden min-w-0 flex-1 truncate pl-1 text-sm text-muted md:block" title={selected?.description}>
+              {selected ? selected.description : "Your own script. Pick an example to start over."}
+            </p>
+            <div className="ml-auto flex items-center gap-0.5 md:ml-0">
+              <ToolButton label={shared ? "Link copied" : "Copy share link"} onClick={share} className={cx(shared && "text-sea")}>
+                <IconShare />
+              </ToolButton>
+              <ToolButton label={`Download ${fileName}`} onClick={() => source !== null && download(fileName, source)} className="max-sm:hidden">
+                <IconDownload />
+              </ToolButton>
+              <OptionsMenu>
+                <p className={optionLabel}>Top module</p>
+                <select value={top} onChange={(e) => setTop(e.target.value)} className={optionSelect}>
+                  <option value="">All modules</option>
+                  {modules.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                {hasExterns && (
+                  <>
+                    <p className={optionLabel}>Extern modules</p>
+                    <select value={externs} onChange={(e) => setExterns(e.target.value as ExternMode)} className={optionSelect}>
+                      <option value="omit">Omit (vendor primitives)</option>
+                      <option value="stub">Black-box stubs</option>
+                      <option value="model">Simulation models</option>
+                    </select>
+                  </>
+                )}
+                <div className="mt-1 border-t border-line pt-1">
+                  <Switch checked={live} onChange={setLive} label="Compile as you type" />
+                  <Switch checked={lineComments} onChange={setLineComments} label="Source line comments" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => source !== null && download(fileName, source)}
+                  className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-md border-t border-line px-2 py-2.5 text-sm text-fg-2 hover:bg-surface sm:hidden"
+                >
+                  <IconDownload /> Download {fileName}
+                </button>
+              </OptionsMenu>
+              <ToolButton label={full ? "Exit full screen" : "Full screen"} onClick={() => setFull((f) => !f)}>
+                {full ? <IconShrink /> : <IconExpand />}
+              </ToolButton>
+            </div>
+            <Button variant="primary" size="sm" onClick={run} disabled={source === null} className="ml-1 min-h-9 max-[479px]:w-9 max-[479px]:px-0" title={`Compile (${MOD_KEY}+Enter)`} aria-label="Compile">
+              {compiling ? <Spinner /> : <IconPlay className="size-3.5" />}
+              <span className="max-[479px]:hidden">Compile</span>
+              <kbd className="hidden rounded border border-on-accent/30 px-1 font-mono text-[10px] opacity-80 xl:inline pointer-coarse:hidden">{MOD_KEY} ↵</kbd>
+            </Button>
+          </div>
+
+          {/* Narrow screens: one pane at a time */}
+          <div role="tablist" aria-label="Pane" className="grid grid-cols-2 gap-1 border-b border-line bg-surface p-1.5 lg:hidden">
+            {(["code", "output"] as const).map((v) => (
               <button
-                key={e.name}
+                key={v}
                 type="button"
-                onClick={() => pick(e)}
-                aria-pressed={e.name === example}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
                 className={cx(
-                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-mono text-xs transition-colors",
-                  e.name === example ? "border-accent-line bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg",
+                  "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md font-mono text-xs font-medium transition-colors",
+                  view === v ? "bg-page text-fg shadow-sm ring-1 ring-line" : "text-muted hover:text-fg",
                 )}
               >
-                {exampleTitle(e.name)}
+                {v === "code" ? (
+                  <>
+                    <IconCode className="size-3.5" /> Python
+                  </>
+                ) : (
+                  <>
+                    <span className={statusDot} /> Output
+                  </>
+                )}
               </button>
             ))}
           </div>
-          <p className="truncate text-sm text-muted lg:max-w-[45%]" title={selected?.description}>
-            {selected ? selected.description : examples.length ? "Your own script — pick an example to start over." : ""}
-          </p>
-        </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          {/* Editor panel */}
-          <div data-spotlight className="spot-border flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
-            <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-              <span className="flex items-center gap-1.5 pr-2" aria-hidden>
-                <span className="size-2.5 rounded-full bg-accent/70" />
-                <span className="size-2.5 rounded-full bg-line-strong" />
-                <span className="size-2.5 rounded-full bg-line-strong" />
-              </span>
-              <span className="font-mono text-xs text-fg-2">{example ? `${example}.py` : "playground.py"}</span>
-              <div className="ml-auto flex items-center gap-0.5">
-                <Button size="sm" variant="quiet" onClick={share} aria-label="Copy share link">
-                  <IconShare /> <span className="hidden sm:inline">{shared ? "Link copied" : "Share"}</span>
-                </Button>
-                <Button size="sm" variant="quiet" onClick={() => source !== null && download(`${example ?? "playground"}.py`, source)} aria-label="Download Python">
-                  <IconDownload /> <span className="hidden sm:inline">.py</span>
-                </Button>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1">
+          {/* Panes */}
+          <div
+            ref={body}
+            style={{ "--split": `${split * 100}%` } as CSSProperties}
+            className={cx(
+              "grid min-h-0 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,var(--split))_1px_minmax(0,1fr)]",
+              full ? "flex-1" : "h-[clamp(20rem,calc(100dvh-14rem),46rem)]",
+              dragging && "cursor-col-resize select-none [&_iframe]:pointer-events-none",
+            )}
+          >
+            {/* Editor */}
+            <div className={cx("relative min-h-0 bg-page/40", view !== "code" && "max-lg:hidden")}>
               {source === null ? (
                 <Empty>
                   {infoError ?? (
@@ -312,148 +512,131 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
                   )}
                 </Empty>
               ) : (
-                <Editor ref={editor} value={source} onChange={setSource} onRun={compile} errorLine={error?.line} label="Python source" />
+                <Editor ref={editor} value={source} onChange={setSource} onRun={run} errorLine={error?.line} label="Python source" />
               )}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-3 py-2.5">
-              <label className="flex items-center gap-2 font-mono text-xs text-muted">
-                top
-                <select
-                  value={top}
-                  onChange={(e) => setTop(e.target.value)}
-                  className="max-w-40 cursor-pointer rounded-md border border-line bg-page px-2 py-1 text-fg outline-none focus:border-line-strong"
-                >
-                  <option value="">all modules</option>
-                  {modules.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 font-mono text-xs text-muted">
-                <input type="checkbox" checked={lineComments} onChange={(e) => setLineComments(e.target.checked)} className="accent-[var(--accent)]" />
-                line comments
-              </label>
-              {hasExterns && (
-                <label className="flex items-center gap-2 font-mono text-xs text-muted" title="What Extern modules (vendor primitives) become in the Verilog">
-                  externs
-                  <select
-                    value={externs}
-                    onChange={(e) => setExterns(e.target.value as ExternMode)}
-                    className="cursor-pointer rounded-md border border-line bg-page px-2 py-1 text-fg outline-none focus:border-line-strong"
-                  >
-                    <option value="omit">omit</option>
-                    <option value="stub">black-box stubs</option>
-                    <option value="model">sim models</option>
-                  </select>
-                </label>
-              )}
-              <label className="flex cursor-pointer items-center gap-2 font-mono text-xs text-muted">
-                <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} className="accent-[var(--accent)]" />
-                live
-              </label>
-              <Button variant="primary" size="sm" onClick={compile} disabled={source === null} className="ml-auto">
-                {compiling ? <Spinner /> : <IconPlay className="size-3.5" />} Compile
-              </Button>
-            </div>
-          </div>
-
-          {/* Output panel */}
-          <div data-spotlight className="spot-border flex h-[620px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
-            <div className="flex items-center gap-2 border-b border-line px-2 py-1.5">
-              <Tabs label="Output" items={tabs} value={tab} onChange={setTab} className="min-w-0 flex-1" />
-              {ok && !stale && tab === "verilog" && (
-                <div className="flex shrink-0 items-center">
-                  <CopyButton text={ok.verilog} />
-                  <Button size="sm" variant="quiet" onClick={() => download(`${top || ok.top}.v`, ok.verilog)} aria-label="Download Verilog">
-                    <IconDownload /> <span className="hidden sm:inline">.v</span>
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="relative min-h-0 flex-1 bg-page/50">
-              {serverError && !ok ? (
-                <Empty>{serverError}</Empty>
-              ) : !ok && tab !== "verify" ? (
-                <Empty>
-                  {error ? (
-                    "Fix the error below to see the output."
-                  ) : (
-                    <span className="inline-flex items-center gap-2">
-                      <Spinner /> Compiling…
-                    </span>
-                  )}
-                </Empty>
-              ) : tab === "verify" ? (
-                <VerifyPane available={info?.iverilog} running={verifying} result={verifyResult} error={verifyError} onRun={runVerify} />
-              ) : (
-                <div className={cx("h-full transition-opacity", stale && "opacity-40")} aria-hidden={stale}>
-                  {tab === "verilog" ? (
-                    <VerilogPane result={ok!} />
-                  ) : tab === "schematic" ? (
-                    <SchematicPane html={schematic.html} loading={drawing} error={schematic.html ? undefined : schematic.error} />
-                  ) : tab === "modules" ? (
-                    <ModulesPane result={ok!} onGoto={(line) => editor.current?.goto(line)} />
-                  ) : tab === "pins" ? (
-                    <PinsPane
-                      format={pinFormat}
-                      onFormat={setPinFormat}
-                      result={pins.result}
-                      loading={pinning}
-                      error={pins.error}
-                      top={top || ok!.top}
-                    />
-                  ) : (
-                    <IrPane result={ok!} />
-                  )}
-                </div>
-              )}
-
+              {/* On a narrow screen the output (and its error card) is hidden: point at the error here. */}
               {error && (
-                <div role="alert" className="absolute inset-x-3 bottom-3 rounded-lg border border-danger/40 bg-elevated/95 p-4 shadow-panel backdrop-blur">
-                  <div className="flex items-start gap-3">
-                    <IconAlert className="mt-0.5 text-danger" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">{error.message}</p>
-                      {error.hint && <p className="mt-1 text-sm text-muted">hint: {error.hint}</p>}
-                      <pre className="mt-3 overflow-x-auto font-mono text-[11.5px] leading-5 text-fg-2 scrollbar-thin">{error.formatted}</pre>
-                    </div>
-                    {error.line && (
-                      <Button size="sm" variant="ghost" onClick={() => editor.current?.goto(error.line!, error.col ?? 1)}>
-                        line {error.line}
-                      </Button>
+                <button
+                  type="button"
+                  onClick={() => (error.line ? editor.current?.goto(error.line, error.col ?? 1) : setView("output"))}
+                  className="absolute inset-x-2 bottom-2 z-20 flex cursor-pointer items-center gap-2 rounded-lg border border-danger/40 bg-elevated/95 px-3 py-2.5 text-left shadow-panel backdrop-blur lg:hidden"
+                >
+                  <IconAlert className="text-danger" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{error.message}</span>
+                  {error.line && <span className="font-mono text-[11px] text-muted">line {error.line}</span>}
+                </button>
+              )}
+            </div>
+
+            {/* Resize handle */}
+            <div
+              {...handle}
+              className="group relative z-20 hidden cursor-col-resize bg-line outline-none lg:block"
+            >
+              <span className="absolute inset-y-0 -left-1.5 w-3.5" />
+              <span
+                className={cx(
+                  "absolute top-1/2 left-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors",
+                  dragging ? "bg-accent" : "bg-line-strong group-hover:bg-accent group-focus-visible:bg-accent",
+                )}
+              />
+            </div>
+
+            {/* Output */}
+            <div className={cx("flex min-h-0 min-w-0 flex-col", view !== "output" && "max-lg:hidden")}>
+              <div className="flex items-center gap-1 border-b border-line px-1.5 py-1.5">
+                <Tabs label="Output" items={tabs} value={tab} onChange={setTab} className="mask-x min-w-0 flex-1 max-sm:gap-0.5 max-sm:[&>button]:px-2.5" />
+                {ok && !stale && tab === "verilog" && (
+                  <div className="flex shrink-0 items-center max-sm:hidden">
+                    <CopyButton text={ok.verilog} label="Copy Verilog" compact />
+                    <ToolButton label="Download Verilog" onClick={() => download(`${top || ok.top}.v`, ok.verilog)}>
+                      <IconDownload />
+                    </ToolButton>
+                  </div>
+                )}
+              </div>
+              <div className="relative min-h-0 flex-1 bg-page/50">
+                {serverError && !ok ? (
+                  <Empty>{serverError}</Empty>
+                ) : !ok && tab !== "verify" ? (
+                  <Empty>
+                    {error ? (
+                      "Fix the error to see the output."
+                    ) : (
+                      <span className="inline-flex items-center gap-2">
+                        <Spinner /> Compiling…
+                      </span>
+                    )}
+                  </Empty>
+                ) : tab === "verify" ? (
+                  <VerifyPane available={info?.iverilog} running={verifying} result={verifyResult} error={verifyError} onRun={runVerify} />
+                ) : (
+                  <div className={cx("h-full transition-opacity", stale && "opacity-40")} aria-hidden={stale}>
+                    {tab === "verilog" ? (
+                      <>
+                        <VerilogPane result={ok!} />
+                        {!stale && (
+                          <div className="absolute top-2 right-2 flex items-center rounded-lg border border-line bg-elevated/90 shadow-panel backdrop-blur sm:hidden">
+                            <CopyButton text={ok!.verilog} label="Copy Verilog" compact />
+                            <ToolButton label="Download Verilog" onClick={() => download(`${top || ok!.top}.v`, ok!.verilog)}>
+                              <IconDownload />
+                            </ToolButton>
+                          </div>
+                        )}
+                      </>
+                    ) : tab === "schematic" ? (
+                      <SchematicPane html={schematic.html} loading={drawing} error={schematic.html ? undefined : schematic.error} />
+                    ) : tab === "modules" ? (
+                      <ModulesPane
+                        result={ok!}
+                        onGoto={(line) => {
+                          setView("code");
+                          editor.current?.goto(line);
+                        }}
+                      />
+                    ) : tab === "pins" ? (
+                      <PinsPane format={pinFormat} onFormat={setPinFormat} result={pins.result} loading={pinning} error={pins.error} top={top || ok!.top} />
+                    ) : (
+                      <IrPane result={ok!} />
                     )}
                   </div>
-                </div>
-              )}
+                )}
+                {errorCard}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Status bar */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 px-1 font-mono text-[11.5px] text-muted" aria-live="polite">
-          <span className="flex items-center gap-2">
-            <span className={cx("size-2 rounded-full", serverError ? "bg-danger" : error ? "bg-danger" : ok ? "bg-sea" : "bg-line-strong", compiling && "animate-pulse")} />
-            {serverError ? "server unreachable" : error ? `error${error.line ? ` at line ${error.line}:${error.col}` : ""}` : ok ? `compiled in ${ok.elapsedMs.toFixed(1)} ms` : "waiting"}
-          </span>
-          {ok && (
-            <>
-              <span>
+          {/* Status bar */}
+          <div
+            className={cx("flex h-8 items-center gap-4 overflow-hidden border-t border-line bg-surface px-3 font-mono text-[11px] whitespace-nowrap text-muted", !full && "rounded-b-xl")}
+            aria-live="polite"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={statusDot} />
+              <span className="truncate">{statusText}</span>
+            </span>
+            {ok && (
+              <span className="hidden sm:inline">
                 {ok.modules.length} module{ok.modules.length === 1 ? "" : "s"} · top <span className="text-fg-2">{ok.top}</span>
               </span>
-              <span>{verilogLines} lines of Verilog</span>
-            </>
-          )}
-          {ok && ok.warnings.length > 0 && (
-            <span className="text-accent" title={ok.warnings.map((w) => w.text).join("\n")}>
-              {ok.warnings.length} warning{ok.warnings.length === 1 ? "" : "s"}
+            )}
+            {ok && <span className="hidden md:inline">{verilogLines} lines of Verilog</span>}
+            {ok && ok.warnings.length > 0 && (
+              <span className="text-accent" title={ok.warnings.map((w) => w.text).join("\n")}>
+                {ok.warnings.length} warning{ok.warnings.length === 1 ? "" : "s"}
+              </span>
+            )}
+            <span className="ml-auto flex items-center gap-3">
+              {!live && <span className="hidden sm:inline">live off</span>}
+              {info && (
+                <span className={cx("flex items-center gap-1.5", info.iverilog ? "text-sea" : "text-muted")} title={info.iverilog ? "Icarus Verilog is available for Verify" : "Icarus Verilog is not installed on the server"}>
+                  <span className={cx("size-1.5 rounded-full", info.iverilog ? "bg-sea" : "bg-line-strong")} />
+                  iverilog
+                </span>
+              )}
+              {info && <span className="hidden md:inline">v{info.version}</span>}
             </span>
-          )}
-          <span className="ml-auto flex items-center gap-2">
-            {info && <Badge tone={info.iverilog ? "sea" : "muted"}>iverilog {info.iverilog ? "ready" : "missing"}</Badge>}
-            {info && <span>py2verilog v{info.version}</span>}
-          </span>
+          </div>
         </div>
       </div>
     </section>

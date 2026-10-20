@@ -5,7 +5,15 @@ Verilog, the schematic, a summary of every module and the IR on the right, and r
 Icarus differential check with one click. The visual design follows
 [openclaw.ai](https://openclaw.ai/): ink and paper neutrals, a coral accent, a dotted
 hero grid with ASCII art, monospace eyebrows and serif-italic emphasis, and both a dark
-and a light theme.
+and a light theme. The fonts (Inter, JetBrains Mono and Instrument Serif) are
+self-hosted: they come from `@fontsource` packages and Vite bundles them into `dist/`,
+so the page never loads anything from a CDN.
+
+The landing page is laid out like an open-source project's home page. The hero has a
+copyable `pip install` line and the project's numbers, the top bar shows the version
+(linked to the changelog), and a Community section links straight to the bug-report
+and language-feature issue templates and the contributing guide. `index.html` carries
+Open Graph and Twitter tags, so a shared link previews with `public/og.png`.
 
 With a mouse, the page reacts to the pointer as it moves: card borders and the gaps of
 the feature grid light up near it, the hero's dot grid glows under it, the traces of the
@@ -44,19 +52,35 @@ as the interpreter is Python 3.10+.
 
 ## Using the playground
 
+The playground is one workbench: a toolbar (example, share, download, options, full
+screen, **Compile**), the editor and the output side by side, and a status bar
+(compile time, modules, top module, Verilog lines, warnings, whether Icarus is
+available). Drag the line between the panes to resize them; arrow keys move it when it
+has focus, a double-click resets it, and the browser remembers the split. Full screen
+pins the workbench to the window; <kbd>Esc</kbd> leaves it.
+
+Below 1024 px the panes take turns: a **Python | Output** switch picks one, and it
+fills the screen's height. **Compile** switches to the output, the Output switch shows
+a green or red dot for the last compile, and a compile error also appears as a banner
+at the bottom of the editor that jumps to the line. On a phone, Compile shrinks to a
+play button and the Verilog's copy and download buttons float over the code.
+
 - **Examples**: the scripts in `examples/`, grouped as *Basics*, *Displays*,
-  *Communication* and *Input & output*; the chips load one. `#example=<name>` in the URL
+  *Communication* and *Input & output*. The file button in the toolbar opens a
+  searchable list with each example's description (arrow keys and <kbd>Enter</kbd>
+  work in it). `#example=<name>` in the URL
   (the landing page's Peripherals cards use it) opens an example directly. Anything
   else you type is kept as a draft in the browser (local storage).
-- **Live compilation**: the script is compiled 350 ms after you stop typing; untick
-  *live* to compile only with **Compile** or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+- **Live compilation**: the script is compiled 350 ms after you stop typing; turn off
+  *Compile as you type* in the options menu to compile only with **Compile** or
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac).
 - **Errors** appear as a card over the output with the compiler's message, hint and
   caret; the line is marked in the editor and **line N** jumps to it. The last good
   output stays visible, dimmed, until the script compiles again.
-- **top** limits compilation to one module and what it instantiates (the CLI's `--top`);
-  **line comments** annotates the Verilog with Python line numbers; **externs** (shown
-  when the design declares `Extern` modules) emits them as nothing, black-box stubs or
-  their simulation models.
+- **Options** (the sliders button): **Top module** limits compilation to one module and
+  what it instantiates (the CLI's `--top`); **Source line comments** annotates the
+  Verilog with Python line numbers; **Extern modules** (shown when the design declares
+  `Extern` modules) emits them as nothing, black-box stubs or their simulation models.
 - **Tabs**: *Verilog* (copy or download the `.v`), *Schematic* (the interactive
   `py2verilog viz` viewer, drawn on demand), *Modules* (ports with types, registers,
   memories, instances, inout pads, extern parameters, and a link to each definition),
@@ -81,9 +105,11 @@ web/
 │   └── bridge.py      JSON in on stdin → py2verilog → JSON out on stdout
 ├── shared/api.ts      request/response types used by the server and the UI
 ├── src/               React + Tailwind CSS v4 (Vite)
-│   ├── components/    Topbar, Hero, Sections, Footer, playground/ (Editor, Panes)
+│   ├── components/    Topbar, Hero, Sections (incl. Community), Footer, playground/
+│   │                  (Playground workbench, Editor, ExamplePicker, Panes)
 │   └── lib/           API client, syntax highlighting, share links, ASCII art,
-│                      pointer effects and scroll reveal (pointer.ts)
+│                      pointer effects and scroll reveal (pointer.ts), links.ts
+├── public/            favicon, apple-touch-icon, og.png (link preview)
 └── test/              node:test suites for the server
 ```
 

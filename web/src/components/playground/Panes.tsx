@@ -114,8 +114,10 @@ function ModuleCard({ m, onGoto }: { m: ModuleSummary; onGoto: (line: number) =>
 
 export function ModulesPane({ result, onGoto }: { result: CompileSuccess; onGoto: (line: number) => void }) {
   return (
-    <div className="grid h-full content-start gap-3 overflow-auto p-4 scrollbar-thin xl:grid-cols-2">
-      {result.modules.map((m) => <ModuleCard key={m.name} m={m} onGoto={onGoto} />)}
+    <div className="@container h-full overflow-auto p-3 scrollbar-thin sm:p-4">
+      <div className="grid content-start gap-3 @3xl:grid-cols-2">
+        {result.modules.map((m) => <ModuleCard key={m.name} m={m} onGoto={onGoto} />)}
+      </div>
     </div>
   );
 }

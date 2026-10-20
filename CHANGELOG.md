@@ -66,6 +66,18 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   a sliding nav hover pill with the current section marked, a "Try it" button in the
   top bar, a version badge and the CI toolchain in the hero, and a signal track across
   the pipeline.
+- Web UI polish for an open-source home page: self-hosted Inter, JetBrains Mono and
+  Instrument Serif fonts (bundled, no CDN), a copyable `pip install` line and a stats
+  strip in the hero, the version in the top bar linked to the changelog, a Community
+  section that opens the bug-report and language-feature issue templates, a fuller
+  footer (documentation, community, license, back to top), and Open Graph/Twitter link
+  previews with a social image and an Apple touch icon.
+- The playground is now one workbench: a toolbar with a searchable, grouped example
+  picker, an options menu (top module, externs, live compile, line comments), share,
+  download and full screen; a resizable editor/output split that is remembered; and a
+  built-in status bar. Below 1024 px a Python/Output switch shows one full-height pane
+  at a time, Compile jumps to the output, and compile errors show as a banner in the
+  editor; checked at 360-430 px with no horizontal scrolling.
 
 ### Fixed
 

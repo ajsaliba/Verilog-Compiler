@@ -27,8 +27,10 @@ finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.ven
 | Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `PERIPHERALS` (`Sections.tsx`) |
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
-| Playground behaviour | `src/components/playground/Playground.tsx`, `Editor.tsx`, `Panes.tsx` |
-| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx`, `Topbar.tsx`, `Footer.tsx` |
+| Playground behaviour | `src/components/playground/Playground.tsx` (workbench: toolbar, split, full screen, narrow-screen pane switch), `ExamplePicker.tsx`, `Editor.tsx`, `Panes.tsx` |
+| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx` (ends with `Community`), `Topbar.tsx`, `Footer.tsx` |
+| Repository and docs URLs, install command | `src/lib/links.ts` (`DOCS`, `INSTALL`) |
+| Fonts, link previews | `src/main.tsx` (`@fontsource` imports), `index.html` (OG tags), `public/og.png` |
 | Colours, fonts, themes | `src/index.css` (`:root` tokens, light overrides twice, `@theme inline`) |
 | Syntax colours | `src/lib/highlight.ts` + `.tok-*` classes in `index.css` |
 
@@ -42,13 +44,18 @@ Rules:
   `#f6f5f3`, coral accent `#f5654a`/`#d84a31`, sea `#4fc8ae`/`#14806e`; mono uppercase
   `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
   `border-line` cards, mono buttons (`Button`/`LinkButton` in `components/ui.tsx`).
-  No CDN fonts or scripts. Ligatures stay off for code.
+  No CDN fonts or scripts: fonts are `@fontsource` packages (Inter, JetBrains Mono,
+  Instrument Serif for `<Em>`) that Vite bundles. Ligatures stay off for code.
 - Pointer effects all run from one listener in `src/lib/pointer.ts`: mark an element
   `data-spotlight` and give it `.spot-border` (edge ring), `.spot-fill` (wash) or
   `.spot-grid` (for `gap-px` grids); wrap a button in `<Magnetic>`; add `data-reveal`
   to fade it in on scroll. They only switch on (`html.pointer-fx`) for a fine pointer
   without reduced motion, so the page must look complete without them. `data-reveal`
   and hover `translate` utilities clash on one element; put them on different ones.
+- The playground has two layouts in one tree: from `lg` the panes sit side by side
+  (`--split`, `role=separator`); below it a Python/Output switch hides one with
+  `max-lg:hidden`. Popovers (`usePopover` in `ui.tsx`) anchor to the toolbar on phones
+  so they never leave the screen. Check 360, 390 and 430 px as well as desktop.
 - The editor is a transparent `<textarea>` over a highlighted `<pre>` in one scroll
   container; both must use the same `METRICS` classes or the caret drifts.
 

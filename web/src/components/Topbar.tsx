@@ -1,7 +1,7 @@
 import { type MouseEvent, useEffect, useState } from "react";
 import { DOCS, REPO_URL } from "../lib/links.ts";
 import { load, save } from "../lib/storage.ts";
-import { IconArrow, IconClose, IconGithub, IconMenu, IconMoon, IconSun, LinkButton, cx } from "./ui.tsx";
+import { IconArrow, IconClose, IconExternal, IconGithub, IconMenu, IconMoon, IconSun, LinkButton, cx } from "./ui.tsx";
 
 export const NAV = [
   { href: "#playground", label: "Playground" },
@@ -77,7 +77,7 @@ function useHoverPill() {
   };
 }
 
-export function Topbar() {
+export function Topbar({ version }: { version?: string }) {
   const [theme, toggleTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -98,7 +98,20 @@ export function Topbar() {
       )}
     >
       <nav className="mx-auto flex h-16 max-w-[75rem] items-center gap-6 px-4 sm:px-6" aria-label="Main">
-        <Logo />
+        <div className="flex items-center gap-3">
+          <Logo />
+          {version && (
+            <a
+              href={DOCS.changelog}
+              target="_blank"
+              rel="noreferrer"
+              title="Changelog"
+              className="hidden rounded-full border border-line px-2 py-0.5 font-mono text-[0.68rem] text-muted transition-colors hover:border-line-strong hover:text-fg sm:inline-block"
+            >
+              v{version}
+            </a>
+          )}
+        </div>
         <ul className="relative hidden flex-1 items-center gap-1 md:flex" onMouseLeave={leave}>
           <span
             aria-hidden
@@ -119,6 +132,7 @@ export function Topbar() {
                   className={cx("relative block rounded-md px-3 py-2 text-sm transition-colors hover:text-fg", current ? "text-fg" : "text-muted")}
                 >
                   {item.label}
+                  {item.external && <IconExternal className="ml-1 inline size-3 -translate-y-px opacity-60" />}
                   <span
                     aria-hidden
                     className={cx(
