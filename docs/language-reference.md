@@ -213,8 +213,8 @@ FONT = tuple(tuple(sum(1 << (6 - i) for i in range(5) if row[i] == "#") for row 
 STEP: Rom[SInt[2]] = (0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0)
 MSG = "Hello"
 
-self.seg = ~SEGMENTS[digit]            # assign seg = ~SEGMENTS(digit);
-bits = FONT[glyph][row]                # 2-D: address = glyph * 8 + row
+self.seg = ~SEGMENTS[digit]  # assign seg = ~SEGMENTS(digit);
+bits = FONT[glyph][row]  # 2-D: address = glyph * 8 + row
 ```
 
 | Rule | Detail |
@@ -254,7 +254,8 @@ class UartTx(Module):
     timer: Reg[UInt[clog2(CLKS_PER_BIT)]] = 0
     ...
 
-tx = UartTx(CLKS_PER_BIT=434, send=go, data=byte)     # module UartTx_CLKS_PER_BIT_434
+
+tx = UartTx(CLKS_PER_BIT=434, send=go, data=byte)  # module UartTx_CLKS_PER_BIT_434
 ```
 
 Defaults may use earlier parameters (`HALF: Param = N // 2`). The top module is
@@ -296,8 +297,8 @@ class I2c(Module):
 
     @comb
     def pads(self):
-        self.sda = tristate(0, self.sda_low)   # assign sda = sda_low ? 1'b0 : 1'bz;
-        self.bit_in = self.sda                 # the bus level, whoever drives it
+        self.sda = tristate(0, self.sda_low)  # assign sda = sda_low ? 1'b0 : 1'bz;
+        self.bit_in = self.sda  # the bus level, whoever drives it
 ```
 
 - The `tristate()` assignment must be unconditional at the top of an `@comb`
@@ -327,7 +328,8 @@ class OBUFDS(Extern):
         self.O = self.I
         self.OB = not self.I
 
-p, n = OBUFDS(I=bit, IOSTANDARD="TMDS_33")   # OBUFDS #(.IOSTANDARD("TMDS_33")) u_OBUFDS (...)
+
+p, n = OBUFDS(I=bit, IOSTANDARD="TMDS_33")  # OBUFDS #(.IOSTANDARD("TMDS_33")) u_OBUFDS (...)
 ```
 
 | `--externs` / `externs=` | the extern modules become |
@@ -347,10 +349,10 @@ writes the constraints file of each toolchain from it: `xdc` (Vivado), `pcf` (iC
 
 ```python
 PINS = {
-    "clk": pin("W5", clock_mhz=100),          # also creates the clock constraint
+    "clk": pin("W5", clock_mhz=100),  # also creates the clock constraint
     "led": pin(["U16", "E19", "U19", "V19"]),  # a bus, bit 0 first
-    "btn": "U18",                              # a plain location
-    "sda": pin("B16", pull="up"),              # pull="up" | "down" | "keeper" | "none"
+    "btn": "U18",  # a plain location
+    "sda": pin("B16", pull="up"),  # pull="up" | "down" | "keeper" | "none"
     "tx": pin("A18", io="LVCMOS33", drive=8),
 }
 PINS_IO = "LVCMOS33"  # default I/O standard
