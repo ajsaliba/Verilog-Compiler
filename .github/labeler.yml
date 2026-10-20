@@ -35,6 +35,7 @@
           - src/py2verilog/cli.py
           - src/py2verilog/__main__.py
           - src/py2verilog/compiler.py
+          - src/py2verilog/pins.py
 
 "area: viz":
   - changed-files:

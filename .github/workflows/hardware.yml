@@ -3,7 +3,9 @@ name: Hardware toolchain
 # Proves the generated Verilog is real hardware: it is compiled for every
 # example, cross-checked against the Python reference model in Icarus Verilog,
 # linted by Verilator and synthesised by Yosys. The schematics drawn by
-# `py2verilog viz` are uploaded next to the Verilog.
+# `py2verilog viz` and the board pin constraints from `py2verilog pins` are
+# uploaded next to the Verilog. (FPGA-specific synthesis and place-and-route
+# runs in fpga.yml.)
 
 on:
   push:
@@ -38,11 +40,13 @@ jobs:
           cache: pip
       - run: pip install -e .
       - name: Compile every example
+        # Extern modules (vendor primitives such as OBUFDS or MMCME2_BASE) become
+        # (* blackbox *) stubs so Verilator and generic Yosys can elaborate the design.
         run: |
           mkdir -p build/verilog
           for f in examples/*.py tests/fixtures/*.py; do
             name=$(basename "$f" .py)
-            py2verilog compile "$f" -o "build/verilog/$name.v" --line-comments
+            py2verilog compile "$f" -o "build/verilog/$name.v" --line-comments --externs stub
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -60,6 +64,20 @@ jobs:
         with:
           name: schematics
           path: build/schematics/
+      - name: Generate board constraints (every format) from PINS tables
+        run: |
+          for f in examples/*.py; do
+            grep -q '^PINS = ' "$f" || continue
+            name=$(basename "$f" .py)
+            mkdir -p "build/constraints/$name"
+            for fmt in xdc pcf lpf cst qsf sdc; do
+              py2verilog pins "$f" -f "$fmt" -o "build/constraints/$name/$name.$fmt"
+            done
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: board-constraints
+          path: build/constraints/
 
   verify:
     name: Differential simulation (Icarus)
@@ -100,12 +118,14 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends verilator
       - name: Lint
         # Implicit width extension is how the generated code relies on Verilog's
-        # sizing rules, so WIDTH warnings are disabled; everything else is fatal.
+        # sizing rules, so WIDTH warnings are disabled. Local variables of @seq
+        # methods are blocking temporaries read only by their own block (BLKSEQ).
+        # Everything else is fatal.
         run: |
           status=0
           for f in verilog/*.v; do
             echo "::group::$f"
-            verilator --lint-only -Wall -Wno-WIDTH -Wno-UNUSEDSIGNAL -Wno-VARHIDDEN \
+            verilator --lint-only -Wall -Wno-WIDTH -Wno-BLKSEQ -Wno-UNUSEDSIGNAL -Wno-VARHIDDEN \
               -Wno-DECLFILENAME -Wno-MULTITOP "$f" || status=1
             echo "::endgroup::"
           done
