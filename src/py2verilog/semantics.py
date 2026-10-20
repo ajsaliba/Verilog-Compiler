@@ -235,6 +235,8 @@ def slice_(base: ir.Expr, hi: int, lo: int) -> ir.Expr:
     t = HWType(hi - lo + 1)
     if isinstance(base, ir.Const):
         return ir.Const(t, (base.value >> lo) & ((1 << (hi - lo + 1)) - 1))
+    if isinstance(base, ir.Slice):  # x[a:b][c:d] selects bits of x directly
+        return slice_(base.base, base.lo + hi, base.lo + lo)
     if lo == 0 and hi == base.type.width - 1 and not base.type.signed:
         return base if not base.type.enum else ir.Cast(base.type.plain(), base)
     return ir.Slice(t, base, hi, lo)
@@ -243,6 +245,8 @@ def slice_(base: ir.Expr, hi: int, lo: int) -> ir.Expr:
 def index(base: ir.Expr, idx: ir.Expr) -> ir.Expr:
     if isinstance(base, ir.Const) and isinstance(idx, ir.Const):
         return ir.Const(BOOL, (base.value >> idx.value) & 1)
+    if isinstance(base, ir.Slice) and isinstance(idx, ir.Const):  # x[a:b][i] is a bit of x
+        return index(base.base, fold(base.lo + idx.value))
     if base.type.width == 1 and isinstance(idx, ir.Const) and not base.type.signed:
         return base
     if idx.type.signed and not isinstance(idx, ir.Const):

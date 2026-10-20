@@ -4,6 +4,12 @@
 2. The IR simulator (:mod:`py2verilog.sim`) produces the expected outputs.
 3. A self-checking Verilog testbench applies the same vectors to the generated
    design under ``iverilog``/``vvp`` and reports any mismatch.
+
+Each cycle the data inputs (and resets, and the values the outside world drives
+onto inout pads) change first and the outputs are compared; then every secondary
+clock takes a random level while the main clock rises, and the main clock falls.
+Extern modules are simulated with their Python models; a design that uses an
+extern without one cannot be verified and is reported as skipped.
 """
 
 from __future__ import annotations
@@ -18,7 +24,7 @@ from pathlib import Path
 
 from . import ir
 from .hwtypes import MemType, to_bits
-from .sim import Simulator
+from .sim import Simulator, blackboxes
 
 Vector = dict[str, int]
 
@@ -29,6 +35,7 @@ class VerifyResult:
     cycles: int
     mismatches: list[str] = field(default_factory=list)
     log: str = ""
+    skipped: str | None = None  # why the module could not be verified
 
 
 def find_tool(name: str) -> str | None:
@@ -46,13 +53,17 @@ def iverilog_available() -> bool:
     return find_tool("iverilog") is not None and find_tool("vvp") is not None
 
 
+def secondary_clocks(module: ir.Module) -> list[ir.Signal]:
+    return [c for c in module.clocks if c is not module.clock]
+
+
 def random_vectors(module: ir.Module, cycles: int, seed: int = 0) -> list[Vector]:
+    """Random inputs per cycle: data, resets, inout pads and secondary clock levels."""
     rng = random.Random(seed)
-    rst = module.reset
     vectors: list[Vector] = []
     for c in range(cycles):
         v: Vector = {}
-        for p in module.data_inputs:
+        for p in [*module.data_inputs, *module.inouts]:
             t = p.htype
             # Bias towards edge values, which find more bugs than uniform noise.
             pick = rng.random()
@@ -64,21 +75,34 @@ def random_vectors(module: ir.Module, cycles: int, seed: int = 0) -> list[Vector
                 v[p.name] = 0
             else:
                 v[p.name] = rng.randint(t.min, t.max)
-        if rst is not None:
-            v[rst.name] = 1 if c < 2 or rng.random() < 0.03 else 0
+        for rst in module.resets:
+            asserted = c < 2 or rng.random() < 0.03
+            v[rst.name] = int(asserted != rst.active_low)
+        for clk in secondary_clocks(module):
+            v[clk.name] = rng.randint(0, 1)
         vectors.append(v)
     return vectors
 
 
+def _split(module: ir.Module, v: Vector) -> tuple[Vector, Vector]:
+    """(values applied at the start of the cycle, secondary clock levels)."""
+    clocks = {c.name for c in secondary_clocks(module)}
+    return {k: x for k, x in v.items() if k not in clocks}, {
+        k: x for k, x in v.items() if k in clocks
+    }
+
+
 def expected_outputs(design: ir.Design, top: str, vectors: list[Vector]) -> list[Vector]:
     sim = Simulator(design, top)
+    clk = sim.module.clock
     out: list[Vector] = []
     for v in vectors:
-        for name, value in v.items():
-            sim.poke(name, value)
+        data, clocks = _split(sim.module, v)
+        sim.poke_many(data)
         out.append(sim.outputs())
-        if sim.is_clocked:
-            sim.step()
+        if clk is not None:
+            sim.poke_many({**clocks, clk.name: 1})
+            sim.poke(clk.name, 0)
     return out
 
 
@@ -103,6 +127,10 @@ def _registers(module: ir.Module, path: str) -> list[tuple[str, ir.Signal]]:
     return regs + [(f"{path}.{sig.name}", sig) for sig in state]
 
 
+def _pad(p: ir.Signal) -> str:
+    return f"{p.name}_ext"
+
+
 def _lit(value: int, width: int) -> str:
     return f"{width}'h{to_bits(value, width):x}"
 
@@ -111,9 +139,16 @@ def make_testbench(module: ir.Module, vectors: list[Vector], expected: list[Vect
     clk = module.clock
     lines = ["`timescale 1ns/1ps", "`default_nettype none", "", "module tb;"]
     for p in module.inputs:
-        lines.append(f"    reg {_rng(p.htype.width)}{p.name};")
+        # Clocks start low without an x -> 0 event (that would be a falling edge).
+        init = " = 1'b0" if p.role is ir.Role.CLOCK else ""
+        lines.append(f"    reg {_rng(p.htype.width)}{p.name}{init};")
     for p in module.outputs:
         lines.append(f"    wire {_rng(p.htype.width)}{p.name};")
+    for p in module.inouts:
+        # The outside world drives each pad weakly; the design's own driver wins.
+        lines.append(f"    wire {_rng(p.htype.width)}{p.name};")
+        lines.append(f"    reg {_rng(p.htype.width)}{_pad(p)} = 0;")
+        lines.append(f"    assign (weak0, weak1) {p.name} = {_pad(p)};")
     lines.append("    integer errors = 0;")
     lines.append("")
     conns = ", ".join(f".{p.name}({p.name})" for p in module.ports)
@@ -135,16 +170,26 @@ def make_testbench(module: ir.Module, vectors: list[Vector], expected: list[Vect
     lines.append("    endtask")
     lines.append("")
     lines.append("    initial begin")
-    if clk is not None:
-        lines.append(f"        {clk.name} = 1'b0;")
     for path, sig in _registers(module, "dut"):
         if isinstance(sig.type, MemType):
-            for i in range(sig.type.depth):
-                lines.append(f"        {path}[{i}] = 0;")
+            contents = sig.init or (0,) * sig.type.depth
+            w = sig.type.elem.width
+            for i in range(0, sig.type.depth, 8):
+                words = " ".join(f"{path}[{j}] = {_lit(contents[j], w)};"
+                                 for j in range(i, min(i + 8, sig.type.depth)))  # fmt: skip
+                lines.append(f"        {words}")
         else:
             lines.append(f"        {path} = 0;")
+
+    def target(name: str) -> str:
+        port = module.port(name)
+        return _pad(port) if port.kind is ir.SigKind.INOUT else name
+
     for c, (vec, exp) in enumerate(zip(vectors, expected, strict=True)):
-        assigns = " ".join(f"{k} = {_lit(v, module.port(k).htype.width)};" for k, v in vec.items())
+        data, clocks = _split(module, vec)
+        assigns = " ".join(
+            f"{target(k)} = {_lit(v, module.port(k).htype.width)};" for k, v in data.items()
+        )
         lines.append(f"        {assigns}")
         lines.append("        #1;")
         for name, value in exp.items():
@@ -154,7 +199,8 @@ def make_testbench(module: ir.Module, vectors: list[Vector], expected: list[Vect
                 f'        check({c}, "{name}", {got}, {{{1024 - w}\'d0, {_lit(value, w)}}});'
             )
         if clk is not None:
-            lines.append(f"        {clk.name} = 1'b1; #1; {clk.name} = 1'b0; #1;")
+            others = "".join(f"{k} = 1'b{v}; " for k, v in clocks.items())
+            lines.append(f"        {others}{clk.name} = 1'b1; #1; {clk.name} = 1'b0; #1;")
     lines.append(
         '        if (errors == 0) $display("PASS"); else $display("FAIL: %0d mismatches", errors);'
     )
@@ -208,7 +254,23 @@ def run_iverilog(verilog: str, testbench: str, workdir: Path | None = None) -> t
 
 def verify(design: ir.Design, verilog: str, top: str | None = None, cycles: int = 200, seed: int = 0,
            workdir: Path | None = None) -> VerifyResult:  # fmt: skip
+    """Check one module (default: the top) against the reference model.
+
+    ``verilog`` is the compiled design; when the design contains Extern modules it is
+    re-emitted with their simulation models so Icarus can run it.
+    """
     module = design.module(top) if top else design.top
+    if module.extern:
+        return VerifyResult(True, 0, skipped=f"'{module.name}' is an extern module")
+    missing = blackboxes(module)
+    if missing:
+        return VerifyResult(
+            True, 0, skipped=f"uses extern modules without a simulation model: {', '.join(missing)}"
+        )
+    if any(m.extern for m in design.modules):
+        from .backend.verilog import emit_verilog
+
+        verilog = emit_verilog(design, externs="model")
     vectors = random_vectors(module, cycles, seed)
     expected = expected_outputs(design, module.name, vectors)
     tb = make_testbench(module, vectors, expected)

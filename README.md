@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/ci.yml)
 [![Hardware toolchain](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/hardware.yml/badge.svg)](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/hardware.yml)
+[![FPGA builds](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/fpga.yml/badge.svg)](https://github.com/ajsaliba/Verilog-Compiler/actions/workflows/fpga.yml)
 
 `py2verilog` compiles the logic of a Python script into synthesizable Verilog-2005.
 Functions become modules, parameters become ports, `if`/`match` become `always`
@@ -10,7 +11,16 @@ calling one module from another instantiates it.
 
 The compiler is written from scratch in pure Python (no dependencies). It parses the
 script with `ast`; it never executes it. Every example is checked cycle by cycle against
-a reference simulator in Icarus Verilog, then linted by Verilator and synthesised by Yosys in CI.
+a reference simulator in Icarus Verilog, then linted by Verilator and synthesised by Yosys in CI,
+including for iCE40, ECP5, Gowin and AMD 7-series FPGAs with nextpnr place and route.
+
+It is meant for real boards: lookup tables (fonts, init sequences, messages) become
+ROMs, modules take parameters, designs can have several clock domains and
+bidirectional pins, vendor primitives (PLLs, differential buffers) are declared as
+`Extern` modules, and `py2verilog pins` writes the board constraints. The examples
+drive VGA and HDMI monitors, character and SPI LCDs, an IR remote, UART, I2C, PS/2,
+7-segment displays, LED strips, keypads, servos and buzzers - see
+[docs/fpga-guide.md](docs/fpga-guide.md).
 
 ```python
 from py2verilog import UInt, module
@@ -59,6 +69,9 @@ py2verilog compile design.py --line-comments  # annotate Verilog with Python lin
 py2verilog verify design.py --cycles 2000     # Verilog vs. Python semantics, in iverilog
 py2verilog ir design.py                       # dump the typed IR (compiler debugging)
 py2verilog viz design.py --open               # draw the compiled circuit (interactive HTML)
+py2verilog pins design.py -o board.xdc        # board constraints: xdc, pcf, lpf, cst, qsf, sdc
+py2verilog compile design.py --top UartTx -P CLKS_PER_BIT=434   # specialise a Param
+py2verilog compile design.py --externs stub   # (* blackbox *) stubs for vendor primitives
 ```
 
 From Python:
@@ -145,6 +158,13 @@ See [docs/web-ui.md](docs/web-ui.md) for the options, the HTTP API and how it is
 | calling another `@module` / `Module` | module instance |
 | `Mem[UInt[16], 8]` | `reg [15:0] mem [0:7]` |
 | global `WIDTH = 8` | compile-time constant / `localparam` |
+| global tuple / string / comprehension indexed by a signal | ROM (a `case` function) |
+| `Mem[UInt[8], 2400] = "HELLO"` | memory with an `initial` block |
+| `N: Param = 8`, `Child(N=16)` | a specialised module per parameter set |
+| `@seq(clock="pix", edge="falling")`, `ResetN`, `AsyncResetN` | other clock domains, falling edges, active-low resets |
+| `sda: InOut[Bool]`, `self.sda = tristate(0, low)` | `inout` port, `assign sda = low ? 1'b0 : 1'bz;` |
+| `class OBUFDS(Extern)` | vendor primitive instance with `#(...)` parameters |
+| `popcount(x)`, `ord("A")` | adder tree, character code |
 
 Arithmetic follows Python integers as closely as hardware allows: `a + b` on 8-bit
 values is 9 bits wide and `a * b` is 16, so nothing overflows until you assign to
@@ -164,6 +184,17 @@ The full list of rules is in [docs/language-reference.md](docs/language-referenc
 | [`examples/register_file.py`](examples/register_file.py) | memories |
 | [`examples/ripple_carry.py`](examples/ripple_carry.py) | hierarchy: instances inside an unrolled loop |
 | [`examples/signed_math.py`](examples/signed_math.py) | signed arithmetic, casts, builtins |
+
+Peripherals (verified, synthesised for four FPGA families, with Basys 3 pins):
+
+| Displays | Communication | Input & output |
+| --- | --- | --- |
+| [`vga.py`](examples/vga.py) VGA 640x480 | [`ir_nec.py`](examples/ir_nec.py) IR remote (NEC) rx + tx | [`debounce.py`](examples/debounce.py) buttons |
+| [`vga_text.py`](examples/vga_text.py) 80x30 text mode | [`uart.py`](examples/uart.py) UART | [`rotary_encoder.py`](examples/rotary_encoder.py) quadrature knob |
+| [`hdmi.py`](examples/hdmi.py) HDMI/DVI (TMDS) | [`i2c_temperature.py`](examples/i2c_temperature.py) I2C sensor | [`keypad.py`](examples/keypad.py) 4x4 keypad |
+| [`lcd_hd44780.py`](examples/lcd_hd44780.py) character LCD | [`ps2_keyboard.py`](examples/ps2_keyboard.py) PS/2 keyboard | [`pwm.py`](examples/pwm.py) PWM LED, servo |
+| [`tft_st7789.py`](examples/tft_st7789.py) SPI colour TFT | | [`ws2812.py`](examples/ws2812.py) NeoPixel strip |
+| [`seven_segment.py`](examples/seven_segment.py) 7-segment | | [`buzzer.py`](examples/buzzer.py) melody player |
 
 The generated Verilog for each one is checked in under [`tests/golden/`](tests/golden).
 
@@ -210,10 +241,12 @@ miscompiles, verifying hardware, visualising circuits, writing hardware modules 
 
 - No `while` loops, `break`/`continue`, recursion, lists or dynamic allocation:
   everything must have a size that is known at compile time.
-- Module parameters are compile-time globals; Verilog `parameter`s are not emitted yet.
-- One clock domain per module; resets are active-high.
-- Planned: Verilog `parameter` support, multiple clock domains, SystemVerilog output,
-  and VCD waveform dumps from the simulator.
+- `Param`s specialise modules (one Verilog module per parameter set); Verilog
+  `parameter`s are only emitted for `Extern` instances.
+- Tristate drivers must drive a whole `InOut` pad from `@comb` logic.
+- Externs without a simulation model (PLLs) cannot be verified in simulation.
+- Planned: SystemVerilog output, VCD waveform dumps from the simulator, and
+  multi-file designs (importing modules from other scripts).
 
 ## License
 

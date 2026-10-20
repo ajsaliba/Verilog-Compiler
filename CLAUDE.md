@@ -2,7 +2,9 @@
 
 A from-scratch compiler from a statically sized Python subset to synthesizable
 Verilog-2005. Pure Python, no runtime dependencies. Package in `src/py2verilog/`,
-CLI `py2verilog` (`compile | verify | ir | viz`).
+CLI `py2verilog` (`compile | verify | ir | viz | pins`). It targets real FPGA boards:
+ROM tables, `Param`s, several clock domains, `InOut` pads, `Extern` vendor primitives
+and board pin files; `examples/` holds 16 verified peripherals (VGA, HDMI, LCDs, IR...).
 
 ## Commands
 
@@ -14,6 +16,9 @@ python scripts/update_golden.py            # regenerate tests/golden/*.v after c
 py2verilog verify <file.py> [--top M] [--cycles N] [--keep DIR]
 py2verilog ir <file.py>                    # typed IR dump for debugging
 py2verilog viz <file.py> [--open] [-o out.html|.svg|.dot|.json] [--module M]   # draw the circuit
+py2verilog pins <file.py> -f xdc|pcf|lpf|cst|qsf|sdc [-o F]   # board constraints from PINS
+py2verilog compile <file.py> --top M -P NAME=VALUE --externs omit|stub|model
+python scripts/fpga_build.py --family ice40|ecp5|gowin|xilinx [examples...]   # vendor synthesis report
 cd web && npm ci && npm run dev            # browser playground (Node 22.18+), http://localhost:8765
 npm run typecheck && npm test && npm run build   # web UI checks (in web/)
 ```
@@ -27,6 +32,8 @@ Pipeline: `frontend/program.py` (collect) → `frontend/modules.py` (build modul
 `frontend/lower.py` (`ExprLowerer`, `CombBody` = top-level SSA, `ProcLowerer` = regions)
 → `passes/check.py` → `passes/legalize.py` → `backend/verilog.py`. `semantics.py`
 defines type rules and value semantics, used by both the frontend and `sim.py`.
+`pins.py` renders `PINS` tables; `scripts/fpga_build.py` drives Yosys/nextpnr.
+Guide for boards and peripherals: `docs/fpga-guide.md`.
 `viz/` draws the legalised IR: `netlist.py` (cells + nets) → `layout.py` → `svg.py` /
 `html.py` (offline viewer) / `export.py` (DOT, JSON); user guide `docs/visualization.md`.
 `web/` is the browser playground: TypeScript Node.js/Express server (`server/app.ts`,
@@ -37,6 +44,11 @@ Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md
 
 ## Invariants (do not break)
 
+- The simulator is event driven: clocks are signals, blocks fire on their edge, and
+  `verify` must keep data changes and clock edges in separate time steps (no races).
+- Tables become ROM `ir.Function`s (`Function.table`); `Param`s specialise modules
+  (`Compiler.module(overrides=)`); `Extern` modules are never emitted unless
+  `externs=stub|model`; a `Tristate` may only drive a whole `InOut` from a `ContAssign`.
 - Every IR expression's `type` is its exact semantic type; `semantics.py` is the single
   source of truth, and `sim.py` must evaluate with the same `eval_*` functions.
 - `passes/widths.natural_width(e) <= e.type.width` for every expression. New operations
@@ -64,4 +76,4 @@ Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md
   fill in every section of `.github/PULL_REQUEST_TEMPLATE.md`.
 
 Skills in `.claude/skills/`: `add-language-feature`, `debug-miscompile`, `verify-hardware`,
-`visualize-hardware`, `write-hardware-module`, `web-ui`, `release`.
+`visualize-hardware`, `write-hardware-module`, `fpga-peripherals`, `web-ui`, `release`.

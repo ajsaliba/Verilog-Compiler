@@ -3,7 +3,7 @@ import type { InfoResponse } from "../shared/api.ts";
 import { Footer } from "./components/Footer.tsx";
 import { Hero } from "./components/Hero.tsx";
 import { Playground } from "./components/playground/Playground.tsx";
-import { Closing, Features, Language, Pipeline, QuickStart } from "./components/Sections.tsx";
+import { Closing, Features, Language, Peripherals, Pipeline, QuickStart } from "./components/Sections.tsx";
 import { Topbar } from "./components/Topbar.tsx";
 import { api } from "./lib/api.ts";
 import { usePointerEffects, useReveal } from "./lib/pointer.ts";
@@ -28,6 +28,7 @@ export function App() {
         <Hero version={info?.version} />
         <Playground info={info} infoError={infoError} />
         <QuickStart />
+        <Peripherals />
         <Features />
         <Pipeline />
         <Language />

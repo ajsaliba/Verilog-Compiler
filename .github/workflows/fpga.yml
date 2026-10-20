@@ -1,0 +1,66 @@
+name: FPGA builds
+
+# Synthesises every example for real FPGA families with the open-source YosysHQ
+# toolchain, and places and routes the iCE40 and ECP5 builds with nextpnr (pins
+# left unconstrained). Each job writes a table of LUTs, flip-flops, block RAMs and
+# the maximum clock frequency to the run summary, and uploads the netlists and logs.
+# A failing synthesis or route fails the job; missed timing is only reported.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "src/**"
+      - "examples/**"
+      - "scripts/fpga_build.py"
+      - ".github/workflows/fpga.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1" # weekly, picks up new toolchain releases
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fpga-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.family }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [ice40, ecp5, gowin, xilinx]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Toolchain versions
+        run: |
+          yosys -V
+          nextpnr-ice40 --version || true
+          nextpnr-ecp5 --version || true
+      - name: Synthesise (and place and route) every example
+        # The suite ships its own python3; run the script with the one py2verilog is installed in.
+        run: >
+          "${{ steps.py.outputs.python-path }}" scripts/fpga_build.py
+          --family ${{ matrix.family }} --out build/fpga --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fpga-${{ matrix.family }}
+          path: |
+            build/fpga/${{ matrix.family }}/**/*.v
+            build/fpga/${{ matrix.family }}/**/*.log
+          if-no-files-found: ignore

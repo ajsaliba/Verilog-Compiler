@@ -17,6 +17,8 @@ pytestmark = [pytest.mark.iverilog, requires_iverilog]
 def test_matches_reference_model(src, top):
     result = compile_file(src)
     r = verify(result.design, result.verilog, top, cycles=300, seed=7)
+    if r.skipped:  # an extern (vendor primitive) without a simulation model
+        pytest.skip(r.skipped)
     assert r.ok, "\n".join(r.mismatches[:10]) or r.log
 
 

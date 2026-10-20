@@ -18,6 +18,7 @@ from .hwtypes import HWType, MemType
 class SigKind(Enum):
     INPUT = "input"
     OUTPUT = "output"
+    INOUT = "inout"  # bidirectional pad (tristate)
     WIRE = "wire"  # module-local net or variable
     MEM = "mem"  # unpacked array
     ARG = "arg"  # function argument
@@ -39,6 +40,9 @@ class Signal:
     reset: int | None = None  # reset value for registers
     procedural: bool = False  # assigned inside an always block -> declared ``reg``
     loc: SourceLoc | None = None
+    init: tuple[int, ...] | None = None  # initial contents of a memory
+    async_reset: bool = False  # reset ports: asynchronous ...
+    active_low: bool = False  # ... and/or asserted when 0
 
     @property
     def htype(self) -> HWType:
@@ -198,6 +202,17 @@ class Call(Expr):
         return self.args
 
 
+@dataclass(frozen=True, eq=False)
+class Tristate(Expr):
+    """``enable ? value : 'z`` - only as the whole driver of an ``inout`` port."""
+
+    value: Expr
+    enable: Expr
+
+    def children(self) -> tuple[Expr, ...]:
+        return (self.value, self.enable)
+
+
 def walk_expr(e: Expr) -> Iterator[Expr]:
     yield e
     for c in e.children():
@@ -307,6 +322,11 @@ class AlwaysFF:
     body: list[Stmt]
     loc: SourceLoc | None = None
     label: str | None = None
+    negedge: bool = False  # clocked on the falling edge
+    reset_active_low: bool = False
+
+    def reset_active(self, value: int) -> bool:
+        return (value == 0) if self.reset_active_low else (value != 0)
 
 
 @dataclass(eq=False)
@@ -315,6 +335,7 @@ class Instance:
     module: Module
     conns: dict[str, Expr]  # port name -> parent expression (a Ref for outputs)
     loc: SourceLoc | None = None
+    params: dict[str, ParamValue] = field(default_factory=dict)  # extern modules: #(...)
 
     def output_signal(self, port: str) -> Signal:
         ref = self.conns[port]
@@ -323,6 +344,17 @@ class Instance:
 
 
 Item = ContAssign | AlwaysComb | AlwaysFF | Instance
+
+
+@dataclass(frozen=True)
+class SizedParam:
+    """A parameter value printed as a sized literal, e.g. ``UInt[64](0x1F)`` -> ``64'h1f``."""
+
+    value: int
+    width: int
+
+
+ParamValue = int | float | str | SizedParam
 
 
 @dataclass(eq=False)
@@ -334,6 +366,7 @@ class Function:
     body: list[Stmt]
     doc: str | None = None
     loc: SourceLoc | None = None
+    table: tuple[int, ...] | None = None  # a ROM: result = table[arg] (0 when out of range)
 
     @property
     def ret_type(self) -> HWType:
@@ -350,6 +383,9 @@ class Module:
     constants: dict[str, Const] = field(default_factory=dict)  # localparams by name
     doc: str | None = None
     loc: SourceLoc | None = None
+    extern: bool = False  # defined outside the design (vendor primitive / IP); body = model
+    params: dict[str, ParamValue] = field(default_factory=dict)  # extern parameter defaults
+    has_model: bool = False  # an extern with @comb / @seq simulation logic
 
     @property
     def inputs(self) -> list[Signal]:
@@ -362,6 +398,18 @@ class Module:
     @property
     def outputs(self) -> list[Signal]:
         return [p for p in self.ports if p.kind is SigKind.OUTPUT]
+
+    @property
+    def inouts(self) -> list[Signal]:
+        return [p for p in self.ports if p.kind is SigKind.INOUT]
+
+    @property
+    def clocks(self) -> list[Signal]:
+        return [p for p in self.ports if p.role is Role.CLOCK]
+
+    @property
+    def resets(self) -> list[Signal]:
+        return [p for p in self.ports if p.role is Role.RESET]
 
     @property
     def clock(self) -> Signal | None:

@@ -6,6 +6,7 @@ import { IconArrow, IconClose, IconGithub, IconMenu, IconMoon, IconSun, LinkButt
 export const NAV = [
   { href: "#playground", label: "Playground" },
   { href: "#quickstart", label: "Install" },
+  { href: "#peripherals", label: "Peripherals" },
   { href: "#features", label: "Features" },
   { href: "#pipeline", label: "Pipeline" },
   { href: "#language", label: "Language" },

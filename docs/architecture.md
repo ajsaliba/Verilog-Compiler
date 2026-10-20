@@ -114,16 +114,51 @@ expressions are hoisted into temporaries by `legalize` (Verilog cannot select bi
 of an expression), and concatenation operands are always printed at their exact
 width.
 
+## FPGA-oriented constructs
+
+- **Tables.** `Program` evaluates global tuples, strings and comprehensions to
+  Python values (`Table`: raw value for constant expressions, character codes and an
+  element type for hardware). A signal-indexed read lowers to an `ir.Call` of a ROM
+  `ir.Function` built once per table by `Compiler.table_function` (`Function.table`
+  holds the words); multi-dimensional reads compute a row-major address, guarded with
+  a comparison when an index can exceed its dimension. The backend prints ROM
+  functions as one `case` line per non-zero word and the simulator looks words up
+  directly, so no new expression node was needed.
+- **Parameters.** `Compiler.module(name, overrides=...)` evaluates the `Param`
+  defaults in order, swaps them into `Program.constants` while the class is built,
+  and caches the result under a name made from the overridden values. Helpers are
+  always built with the globals only, since they are shared between modules.
+- **Externs.** An `Extern` class is built like a module (its methods become the
+  model) but flagged `Module.extern`; instances carry `Instance.params`. The backend
+  omits, stubs or prints the model (`emit_verilog(externs=...)`); `check` skips
+  model-less externs.
+- **Clocks and resets** are ordinary ports with a role; `AlwaysFF` records its clock
+  signal, `negedge` and the reset polarity, and reset ports carry `async_reset` /
+  `active_low`. Instances bind clock and reset ports by keyword or to the parent's
+  defaults, inverting a reset of the other polarity.
+- **Inout pads** are `SigKind.INOUT` ports driven by a `ContAssign` whose value is an
+  `ir.Tristate`, or by exactly one child instance. `check` enforces both rules.
+
 ## Verification
 
 `sim.py` interprets the IR with the same `semantics.eval_*` functions the frontend
-used to type it: combinational items are iterated to a fixed point; a clock edge
-computes all non-blocking updates across the hierarchy before committing them.
+used to type it. It is event driven: after inputs change, combinational items are
+iterated to a fixed point, then every `@seq` block whose clock signal went through
+its active edge fires; all blocks triggered by the same change compute their
+non-blocking updates before any is committed, then the loop repeats until no edge
+remains. Clocks are therefore just signals: several domains, falling edges, derived
+clocks and clocks from submodules need no special handling. Pads resolve to the
+driven value while a tristate is enabled and to the externally poked value otherwise.
 
-`verify.py` generates random vectors (biased towards min/max/0, reset held for two
-cycles), records the simulator's outputs, writes a self-checking testbench that
-applies the same vectors to the generated Verilog under Icarus, and compares every
-output on every cycle. Registers and memories are zeroed at time 0 in both.
+`verify.py` generates random vectors (biased towards min/max/0, every reset asserted
+for two cycles, random values on inout pads and random levels on secondary clocks),
+records the simulator's outputs, writes a self-checking testbench that applies the
+same vectors to the generated Verilog under Icarus, and compares every output (and
+pad) on every cycle. Data inputs change first; secondary clocks change together with
+the rising edge of the main clock, so no input races a clock. The testbench drives
+pads weakly, so the design's own driver wins. Registers are zeroed and memories
+loaded with their initial contents at time 0 in both. Externs are simulated with
+their models; a module that uses an extern without one is reported as skipped.
 
 The test suite runs this for every module in `examples/` and `tests/fixtures/`.
 `width_torture.py` exists only to exercise the sizing rules above.

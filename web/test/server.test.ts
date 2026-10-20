@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import type { CompileResponse, InfoResponse, SchematicResponse, VerifyResponse } from "../shared/api.ts";
+import type { CompileResponse, InfoResponse, PinsResponse, SchematicResponse, VerifyResponse } from "../shared/api.ts";
 import { createApp, limiter, loadExamples } from "../server/app.ts";
 import { type Bridge, BridgeError, REPO_ROOT, callBridge, findPython } from "../server/python.ts";
 
@@ -43,7 +43,9 @@ describe("API with a fake bridge", () => {
     assert.equal(res.status, 200);
     const info = (await res.json()) as InfoResponse;
     assert.equal(info.version, "9.9.9");
-    assert.ok(info.examples.some((e) => e.name === "counter"));
+    assert.ok(info.examples.some((e) => e.name === "counter" && e.category === "Basics"));
+    assert.ok(info.examples.some((e) => e.name === "hdmi" && e.category === "Displays"));
+    assert.ok(info.examples.some((e) => e.name === "uart" && e.category === "Communication"));
   });
 
   test("actions forward the body with the action name", async () => {
@@ -52,6 +54,8 @@ describe("API with a fake bridge", () => {
     assert.deepEqual(calls.at(-1), { source: "x = 1", top: "f", action: "compile" });
     await post(base, "/api/verify", { source: "x", action: "info" });
     assert.equal(calls.at(-1)?.action, "verify", "the client cannot choose the action");
+    await post(base, "/api/pins", { source: "x", format: "xdc" });
+    assert.deepEqual(calls.at(-1), { source: "x", format: "xdc", action: "pins" });
   });
 
   test("rejects a missing or oversized source", async () => {
@@ -100,9 +104,11 @@ test("loadExamples reads the docstring summary", async () => {
   writeFileSync(path.join(dir, "b.py"), '"""Second.\n\nMore text."""\nx = 1\n');
   writeFileSync(path.join(dir, "a.py"), "﻿x = 1\n");
   writeFileSync(path.join(dir, "notes.txt"), "ignored");
+  writeFileSync(path.join(dir, "vga.py"), '"""Two\n    lines."""\n');
   assert.deepEqual(await loadExamples(dir), [
-    { name: "a", description: "", source: "x = 1\n" },
-    { name: "b", description: "Second.", source: '"""Second.\n\nMore text."""\nx = 1\n' },
+    { name: "a", description: "", source: "x = 1\n", category: "Basics" },
+    { name: "b", description: "Second.", source: '"""Second.\n\nMore text."""\nx = 1\n', category: "Basics" },
+    { name: "vga", description: "Two lines.", source: '"""Two\n    lines."""\n', category: "Displays" },
   ]);
   assert.deepEqual(await loadExamples(path.join(dir, "missing")), []);
 });
@@ -163,6 +169,57 @@ describe("API with the real compiler", { skip: !hasCompiler && `py2verilog is no
     if (!r.available) return; // no Icarus Verilog on this machine
     assert.ok(r.ok);
     assert.deepEqual(r.results.map((x) => [x.module, x.ok, x.cycles]), [["inc", true, 20]]);
+  });
+
+  const PADS = [
+    "from py2verilog import *",
+    "",
+    "class Obuf(Extern):",
+    '    IOSTANDARD: Param = "DEFAULT"',
+    "    I: Input[Bool]",
+    "    O: Output[Bool]",
+    "",
+    "class Top(Module):",
+    "    a: Input[Bool]",
+    "    sda: InOut[Bool]",
+    "    o: Output[Bool]",
+    "",
+    "    @comb",
+    "    def go(self):",
+    "        self.sda = tristate(0, self.a)",
+    '        self.o = Obuf(I=self.sda, IOSTANDARD="LVDS")',
+    "",
+    'PINS = {"a": pin("A1", io="LVCMOS33"), "sda": pin("B2", pull="up")}',
+    "",
+  ].join("\n");
+
+  test("summarises inout pads and extern modules", async () => {
+    const r = (await (await post(base, "/api/compile", { source: PADS })).json()) as CompileResponse;
+    assert.ok(r.ok);
+    const [top, obuf] = r.modules;
+    assert.deepEqual([top.name, top.inouts.map((p) => p.name), top.extern], ["Top", ["sda"], false]);
+    assert.deepEqual([obuf.name, obuf.extern, obuf.model, obuf.params], ["Obuf", true, false, { IOSTANDARD: "DEFAULT" }]);
+    assert.doesNotMatch(r.verilog, /module Obuf/);
+    const stub = (await (await post(base, "/api/compile", { source: PADS, externs: "stub" })).json()) as CompileResponse;
+    assert.ok(stub.ok && stub.verilog.includes("(* blackbox *)"));
+    assert.equal((await post(base, "/api/compile", { source: PADS, externs: "all" })).status, 400);
+  });
+
+  test("writes board constraints and explains a missing PINS table", async () => {
+    const r = (await (await post(base, "/api/pins", { source: PADS, format: "pcf" })).json()) as PinsResponse;
+    assert.ok(r.ok);
+    assert.equal(r.pins, 2);
+    assert.deepEqual(r.unassigned, ["o"]);
+    assert.match(r.text, /set_io -pullup yes sda B2/);
+    const none = (await (await post(base, "/api/pins", { source: ADDER, format: "xdc" })).json()) as PinsResponse;
+    assert.ok(!none.ok && /no PINS table/.test(none.error.message));
+    assert.equal((await post(base, "/api/pins", { source: PADS, format: "ucf" })).status, 400);
+  });
+
+  test("verify skips extern modules without a simulation model", async () => {
+    const r = (await (await post(base, "/api/verify", { source: PADS, cycles: 10 })).json()) as VerifyResponse;
+    if (!r.available) return;
+    assert.deepEqual(r.results.map((x) => [x.module, x.ok, Boolean(x.skipped)]), [["Top", true, true]]);
   });
 
   test("callBridge rejects unknown actions with status 400", async () => {

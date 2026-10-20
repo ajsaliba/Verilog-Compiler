@@ -2,11 +2,17 @@ import { type ReactNode, useState } from "react";
 import {
   CopyButton,
   Em,
+  IconArrow,
+  IconBulb,
+  IconBus,
   IconChip,
   IconClock,
   IconEye,
   IconFeather,
+  IconMonitor,
+  IconPin,
   IconShield,
+  IconSignal,
   IconTree,
   LinkButton,
   Magnetic,
@@ -56,6 +62,9 @@ const SCRIPTS: Record<Method, (os: Os) => string[]> = {
     "# Check the Verilog against Python, cycle by cycle, in Icarus Verilog",
     ...(os === "windows" ? ["$env:PY2VERILOG_TOOLS = 'C:\\msys64\\ucrt64\\bin'"] : []),
     "py2verilog verify examples/traffic_light.py --cycles 2000",
+    "",
+    "# Board pins for your toolchain: xdc, pcf, lpf, cst, qsf or sdc",
+    "py2verilog pins examples/vga.py -o basys3.xdc",
   ],
   ui: () => [
     "# Run this playground locally (Node.js 22.18+)",
@@ -160,6 +169,16 @@ const FEATURES = [
     title: "See the circuit",
     text: "An interactive schematic of every module, drawn from the same IR the Verilog is printed from.",
   },
+  {
+    icon: IconBus,
+    title: "ROMs, clocks & pads",
+    text: "Tuples and strings become ROMs, Param specialises modules, @seq(clock=...) adds clock domains, InOut + tristate() drives buses.",
+  },
+  {
+    icon: IconPin,
+    title: "Ready for the board",
+    text: "Extern wraps vendor primitives (PLLs, OBUFDS, ODDR); py2verilog pins writes XDC, PCF, LPF, CST or QSF from one table.",
+  },
 ];
 
 export function Features() {
@@ -169,7 +188,7 @@ export function Features() {
         Exact bit widths, signedness unified in the frontend, legalised IR, and a test suite that runs
         every example through real Verilog tools.
       </SectionHeader>
-      <div data-spotlight data-reveal className="spot-grid grid gap-px overflow-hidden rounded-xl border border-line sm:grid-cols-2 lg:grid-cols-3">
+      <div data-spotlight data-reveal className="spot-grid grid gap-px overflow-hidden rounded-xl border border-line sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map(({ icon: Icon, title, text }, i) => (
           <article key={title} data-spotlight className="spot-fill group bg-page px-6 py-7">
             <div className="flex items-center justify-between">
@@ -181,6 +200,87 @@ export function Features() {
             <h3 className="mt-5 font-semibold tracking-tight">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
           </article>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/* --- Peripherals ---------------------------------------------------------------- */
+
+const PERIPHERALS = [
+  {
+    icon: IconMonitor,
+    group: "Displays",
+    items: [
+      { name: "vga", title: "VGA 640x480", text: "Sync timing, colour bars from a ROM, a bouncing square.", tags: ["Param", "ROM"] },
+      { name: "vga_text", title: "VGA text mode", text: "80x30 characters; the font is ASCII art compiled to a ROM.", tags: ["Mem init", "2-D ROM"] },
+      { name: "hdmi", title: "HDMI / DVI", text: "TMDS 8b/10b encoding, 10:1 serialiser, differential pins.", tags: ["2 clocks", "Extern"] },
+      { name: "lcd_hd44780", title: "Character LCD", text: "HD44780 16x2 in 4-bit mode: init, text and a live value.", tags: ["string ROM"] },
+      { name: "tft_st7789", title: "SPI colour TFT", text: "ST7789 240x240: command table, then RGB565 pixels.", tags: ["SPI"] },
+      { name: "seven_segment", title: "7-segment display", text: "Multiplexed digits with a double-dabble BCD helper.", tags: ["function"] },
+    ],
+  },
+  {
+    icon: IconSignal,
+    group: "Communication",
+    items: [
+      { name: "ir_nec", title: "IR remote (NEC)", text: "Receiver with tolerant timing, 38 kHz transmitter.", tags: ["FSM"] },
+      { name: "uart", title: "UART", text: "Transmitter, receiver and an echo top, any baud rate.", tags: ["Param"] },
+      { name: "i2c_temperature", title: "I2C sensor", text: "Open-drain master reading a TMP102, clock stretching.", tags: ["InOut", "tristate"] },
+      { name: "ps2_keyboard", title: "PS/2 keyboard", text: "Frames, make/break codes and scan code to ASCII.", tags: ["popcount"] },
+    ],
+  },
+  {
+    icon: IconBulb,
+    group: "Input & output",
+    items: [
+      { name: "ws2812", title: "WS2812 LEDs", text: "NeoPixel strip timing with a scrolling rainbow.", tags: ["ROM"] },
+      { name: "pwm", title: "PWM & servo", text: "Gamma-corrected breathing LED, 1-2 ms servo pulses.", tags: ["ROM"] },
+      { name: "rotary_encoder", title: "Rotary encoder", text: "Quadrature decoding from a signed lookup table.", tags: ["signed ROM"] },
+      { name: "keypad", title: "4x4 keypad", text: "Column scanning and debouncing of a key matrix.", tags: ["2-D ROM"] },
+      { name: "debounce", title: "Buttons", text: "Synchroniser, debouncer, press and release pulses.", tags: ["Param"] },
+      { name: "buzzer", title: "Buzzer", text: "A melody from note and duration tables.", tags: ["ROM"] },
+    ],
+  },
+];
+
+export function Peripherals() {
+  return (
+    <Section id="peripherals">
+      <SectionHeader eyebrow="Peripherals" title={<>From LEDs to <Em>HDMI</Em>.</>}>
+        Sixteen complete designs for the parts you wire to an FPGA, each verified in Icarus Verilog, synthesised
+        for iCE40, ECP5, Gowin and AMD 7-series, and shipped with Basys 3 pins. Click one to open it in the playground.
+      </SectionHeader>
+      <div className="grid gap-8">
+        {PERIPHERALS.map(({ icon: Icon, group, items }) => (
+          <div key={group} data-reveal>
+            <h3 className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+              <Icon className="text-accent" /> {group}
+            </h3>
+            <div
+              data-spotlight
+              className={cx("spot-grid grid gap-px overflow-hidden rounded-xl border border-line sm:grid-cols-2", items.length % 3 ? "lg:grid-cols-4" : "lg:grid-cols-3")}
+            >
+              {items.map((p) => (
+                <a key={p.name} href={`#example=${p.name}`} data-spotlight className="spot-fill group block bg-page px-5 py-5 transition-colors hover:bg-surface/60">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="font-semibold tracking-tight">{p.title}</h4>
+                    <IconArrow className="mt-0.5 size-3.5 text-muted transition-[translate,color] duration-300 group-hover:translate-x-0.5 group-hover:text-accent" />
+                  </div>
+                  <p className="mt-1.5 text-sm leading-6 text-muted">{p.text}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[10.5px] text-fg-2">{p.name}.py</span>
+                    {p.tags.map((t) => (
+                      <span key={t} className="rounded border border-accent-line bg-accent-soft px-1.5 py-0.5 font-mono text-[10.5px] text-accent">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </Section>
@@ -240,6 +340,11 @@ const MAPPING: [string, string, string][] = [
   ["for i in range(8): ...", "(unrolled)", "Loops are unrolled at compile time"],
   ["mem: Mem[UInt[8], 16]", "reg [7:0] mem [0:15];", "Memories are register arrays"],
   ["full_adder(a, b, cin)", "full_adder u0 (.a(a), .b(b), .cin(cin), ...);", "Calling a module instantiates it"],
+  ["FONT[ch][row]  # a global tuple", "FONT(addr)  // a ROM function", "Tables indexed by signals become ROMs"],
+  ["UartTx(CLKS_PER_BIT=434, ...)", "UartTx_CLKS_PER_BIT_434 u_UartTx (...);", "Param values specialise a module"],
+  ["@seq(clock=\"pix_clk\", edge=\"falling\")", "always @(negedge pix_clk) ...", "Several clock domains and edges"],
+  ["self.sda = tristate(0, pull_low)", "assign sda = pull_low ? 1'b0 : 1'bz;", "InOut pads drive open-drain buses"],
+  ["OBUFDS(I=bit, IOSTANDARD=\"TMDS_33\")", "OBUFDS #(.IOSTANDARD(\"TMDS_33\")) u_OBUFDS (...);", "Extern modules are vendor primitives"],
 ];
 
 export function Language() {

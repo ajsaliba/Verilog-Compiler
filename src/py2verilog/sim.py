@@ -5,6 +5,13 @@ value semantics the frontend typed it with (:mod:`py2verilog.semantics`). It is
 the *reference model*: ``py2verilog verify`` checks that the emitted Verilog,
 run under Icarus Verilog, produces the same outputs cycle by cycle.
 
+Clocks are ordinary signals. Whenever inputs change, combinational logic is
+settled and every ``@seq`` block whose clock went through its active edge
+(rising, or falling for ``edge="falling"``) fires; the blocks triggered by the
+same change all read the old register values, like Verilog non-blocking
+assignments. Several clock domains, derived clocks and clocks produced by
+submodules (a PLL model) therefore just work.
+
 Example::
 
     sim = Simulator(result.design, "Counter")
@@ -21,6 +28,7 @@ from .hwtypes import HWType, MemType, wrap
 from .semantics import eval_binop, eval_compare, eval_unary
 
 MAX_SETTLE_ITERATIONS = 10_000
+MAX_EDGE_ROUNDS = 1_000
 
 
 class SimulationError(Exception):
@@ -43,9 +51,10 @@ class ModuleSim:
         self.module = module
         self.values: dict[ir.Signal, int] = {}
         self.mems: dict[ir.Signal, list[int]] = {}
+        self.ext: dict[ir.Signal, int] = {p: 0 for p in module.inouts}  # driven from outside
         for s in [*module.ports, *module.signals]:
             if isinstance(s.type, MemType):
-                self.mems[s] = [0] * s.type.depth
+                self.mems[s] = list(s.init) if s.init is not None else [0] * s.type.depth
             else:
                 self.values[s] = 0
         self.children: dict[str, ModuleSim] = {
@@ -54,6 +63,7 @@ class ModuleSim:
             if isinstance(item, ir.Instance)
         }
         self._ffs = [i for i in module.items if isinstance(i, ir.AlwaysFF)]
+        self._last_clock: dict[int, int] = {}
         self._pending: list[_Pending] = []
 
     # ------------------------------------------------------------ evaluation
@@ -106,10 +116,15 @@ class ModuleSim:
             return wrap(self.eval(e.a, local), e.type)
         if isinstance(e, ir.Call):
             return self._call(e, local)
+        if isinstance(e, ir.Tristate):  # only reached for a pad driven by a submodule
+            return wrap(self.eval(e.value, local), e.type)
         raise SimulationError(f"cannot evaluate {type(e).__name__}")
 
     def _call(self, e: ir.Call, local: dict[ir.Signal, int] | None) -> int:
         f = e.func
+        if f.table is not None:  # ROM: direct lookup
+            addr = wrap(self.eval(e.args[0], local), f.args[0].htype)
+            return f.table[addr] if addr < len(f.table) else 0
         frame: dict[ir.Signal, int] = {}
         for formal, actual in zip(f.args, e.args, strict=True):
             frame[formal] = wrap(self.eval(actual, local), formal.htype)
@@ -164,66 +179,98 @@ class ModuleSim:
 
     # ----------------------------------------------------------------- comb
 
-    def _async_reset_active(self) -> bool:
-        return any(
-            ff.async_reset and ff.reset is not None and self.values[ff.reset] for ff in self._ffs
-        )
+    def _in_reset(self, ff: ir.AlwaysFF) -> bool:
+        return ff.reset is not None and ff.reset_active(self.values[ff.reset])
 
     def settle(self) -> None:
         """Propagate combinational logic until nothing changes."""
         for _ in range(MAX_SETTLE_ITERATIONS):
             before = (dict(self.values), [list(m) for m in self.mems.values()])
-            if self._async_reset_active():
-                for ff in self._ffs:
-                    if ff.async_reset and ff.reset is not None and self.values[ff.reset]:
-                        self._exec(ff.reset_body, None, None)
+            for ff in self._ffs:
+                if ff.async_reset and self._in_reset(ff):
+                    self._exec(ff.reset_body, None, None)
+            for p in self.ext:
+                self.values[p] = self.ext[p]  # undriven pads read their external value
             for item in self.module.items:
                 if isinstance(item, ir.ContAssign):
-                    self.values[item.target] = wrap(self.eval(item.value), item.target.htype)
+                    self._assign(item)
                 elif isinstance(item, ir.AlwaysComb):
                     self._exec(item.body, None, None)
                 elif isinstance(item, ir.Instance):
-                    child = self.children[item.name]
-                    for port in item.module.inputs:
-                        child.values[port] = wrap(self.eval(item.conns[port.name]), port.htype)
-                    child.settle()
-                    for port in item.module.outputs:
-                        sig = item.output_signal(port.name)
-                        self.values[sig] = child.values[port]
+                    self._settle_child(item)
             after = (self.values, list(self.mems.values()))
             if before[0] == after[0] and before[1] == after[1]:
                 return
         raise SimulationError(f"combinational loop in module '{self.module.name}' does not settle")
 
+    def _assign(self, item: ir.ContAssign) -> None:
+        t = item.target
+        v = item.value
+        if isinstance(v, ir.Tristate):
+            # A pad reads what this module drives, or the outside world when released.
+            if self.eval(v.enable):
+                self.values[t] = wrap(self.eval(v.value), t.htype)
+            else:
+                self.values[t] = self.ext.get(t, 0)
+            return
+        self.values[t] = wrap(self.eval(v), t.htype)
+
+    def _settle_child(self, item: ir.Instance) -> None:
+        child = self.children[item.name]
+        for port in item.module.inputs:
+            child.values[port] = wrap(self.eval(item.conns[port.name]), port.htype)
+        for port in item.module.inouts:
+            pad = item.conns[port.name]
+            assert isinstance(pad, ir.Ref)
+            child.ext[port] = self.ext.get(pad.sig, 0)
+        child.settle()
+        for port in item.module.outputs:
+            self.values[item.output_signal(port.name)] = child.values[port]
+        for port in item.module.inouts:
+            pad = item.conns[port.name]
+            assert isinstance(pad, ir.Ref)
+            self.values[pad.sig] = child.values[port]
+
     # ------------------------------------------------------------------ clock
 
-    def prepare_edge(self) -> None:
-        """Compute register updates for a rising clock edge (values not yet visible)."""
-        self._pending = []
+    def mark_clocks(self) -> None:
+        """Remember the current clock levels (no edges are pending afterwards)."""
         for ff in self._ffs:
-            local = dict.fromkeys(_blocking_targets(ff.body), 0)
-            for sig in local:
-                local[sig] = self.values.get(sig, 0)
-            if ff.reset is not None and self.values[ff.reset]:
-                self._exec(ff.reset_body, local, self._pending)
-            else:
-                self._exec(ff.body, local, self._pending)
-            for sig, v in local.items():  # blocking temporaries stay visible like regs
-                self.values[sig] = v
+            self._last_clock[id(ff)] = self.values[ff.clock]
         for child in self.children.values():
-            child.prepare_edge()
+            child.mark_clocks()
 
-    def commit_edge(self) -> None:
-        for p in self._pending:
-            if p.addr is not None:
-                mem = self.mems[p.sig]
-                if p.addr < len(mem):
-                    mem[p.addr] = p.value
-            else:
-                self.values[p.sig] = _merge(self.values[p.sig], p.value, p.sig.htype, p.hi, p.lo)
-        self._pending = []
+    def triggered(self) -> list[tuple[ModuleSim, ir.AlwaysFF]]:
+        """Blocks (here and below) whose clock had its active edge since the last look."""
+        out: list[tuple[ModuleSim, ir.AlwaysFF]] = []
+        for ff in self._ffs:
+            now = self.values[ff.clock] & 1
+            before = self._last_clock.get(id(ff), now)
+            self._last_clock[id(ff)] = now
+            if (before, now) == ((1, 0) if ff.negedge else (0, 1)):
+                out.append((self, ff))
         for child in self.children.values():
-            child.commit_edge()
+            out.extend(child.triggered())
+        return out
+
+    def fire(self, ff: ir.AlwaysFF, pending: list[tuple[ModuleSim, _Pending]]) -> None:
+        """Compute a block's register updates for its clock edge (not yet visible)."""
+        local = dict.fromkeys(_blocking_targets(ff.body), 0)
+        for sig in local:
+            local[sig] = self.values.get(sig, 0)
+        updates: list[_Pending] = []
+        self._exec(ff.reset_body if self._in_reset(ff) else ff.body, local, updates)
+        for sig, v in local.items():  # blocking temporaries stay visible like regs
+            self.values[sig] = v
+        pending.extend((self, u) for u in updates)
+
+    def commit(self, p: _Pending) -> None:
+        if p.addr is not None:
+            mem = self.mems[p.sig]
+            if p.addr < len(mem):
+                mem[p.addr] = p.value
+        else:
+            self.values[p.sig] = _merge(self.values[p.sig], p.value, p.sig.htype, p.hi, p.lo)
 
 
 def _blocking_targets(stmts: list[ir.Stmt]) -> list[ir.Signal]:
@@ -245,6 +292,20 @@ def _merge(old: int, value: int, t: HWType, hi: int | None, lo: int | None) -> i
     return wrap(bits, t)
 
 
+def blackboxes(module: ir.Module) -> list[str]:
+    """Extern modules without a simulation model used (transitively) by ``module``."""
+    found: list[str] = []
+    for item in module.items:
+        if isinstance(item, ir.Instance):
+            m = item.module
+            if m.extern and not m.has_model:
+                if m.name not in found:
+                    found.append(m.name)
+            else:
+                found += [n for n in blackboxes(m) if n not in found]
+    return found
+
+
 class Simulator:
     """Drive a compiled module by port name."""
 
@@ -255,6 +316,7 @@ class Simulator:
         self._ports = {p.name: p for p in module.ports}
         self.cycle = 0
         self.root.settle()
+        self.root.mark_clocks()
 
     @property
     def is_clocked(self) -> bool:
@@ -266,41 +328,73 @@ class Simulator:
         except KeyError:
             raise SimulationError(f"module '{self.module.name}' has no port '{name}'") from None
 
-    def poke(self, name: str, value: int) -> None:
+    def set(self, name: str, value: int) -> None:
+        """Change an input (or the external value of an inout pad) without propagating."""
         port = self._port(name)
-        if port.kind is not ir.SigKind.INPUT:
+        if port.kind is ir.SigKind.INOUT:
+            self.root.ext[port] = wrap(value, port.htype)
+        elif port.kind is ir.SigKind.INPUT:
+            self.root.values[port] = wrap(value, port.htype)
+        else:
             raise SimulationError(f"'{name}' is not an input")
-        self.root.values[port] = wrap(value, port.htype)
-        self.root.settle()
+
+    def propagate(self) -> None:
+        """Settle combinational logic and run every clock edge that results."""
+        for _ in range(MAX_EDGE_ROUNDS):
+            self.root.settle()
+            fired = self.root.triggered()
+            if not fired:
+                return
+            pending: list[tuple[ModuleSim, _Pending]] = []
+            for msim, ff in fired:
+                msim.fire(ff, pending)
+            for msim, p in pending:
+                msim.commit(p)
+        raise SimulationError("clock edges keep triggering each other (a clock loop?)")
+
+    def poke(self, name: str, value: int) -> None:
+        self.set(name, value)
+        self.propagate()
+
+    def poke_many(self, values: dict[str, int]) -> None:
+        """Change several inputs at once, then propagate (simultaneous changes)."""
+        for k, v in values.items():
+            self.set(k, v)
+        self.propagate()
 
     def peek(self, name: str) -> int:
         """The current value of a port (signed ports return negative numbers)."""
         return self.root.values[self._port(name)]
 
     def outputs(self) -> dict[str, int]:
-        return {p.name: self.root.values[p] for p in self.module.outputs}
+        """Every output, and the value seen on every inout pad."""
+        return {
+            p.name: self.root.values[p]
+            for p in self.module.ports
+            if p.kind in (ir.SigKind.OUTPUT, ir.SigKind.INOUT)
+        }
 
-    def step(self, cycles: int = 1) -> None:
-        """Apply ``cycles`` rising clock edges."""
-        if not self.is_clocked:
+    def step(self, cycles: int = 1, clock: str | None = None) -> None:
+        """Apply ``cycles`` clock periods (rising then falling edge) to ``clock``."""
+        clk = self._port(clock) if clock else self.module.clock
+        if clk is None:
             raise SimulationError(f"module '{self.module.name}' has no clock")
         for _ in range(cycles):
-            self.root.prepare_edge()
-            self.root.commit_edge()
-            self.root.settle()
+            self.poke(clk.name, 1)
+            self.poke(clk.name, 0)
             self.cycle += 1
 
     def reset(self, cycles: int = 1) -> None:
-        rst = self.module.reset
-        if rst is None:
+        """Assert every reset for ``cycles`` clock periods, then release them."""
+        resets = self.module.resets
+        if not resets:
             return
-        self.poke(rst.name, 1)
+        self.poke_many({r.name: 0 if r.active_low else 1 for r in resets})
         if self.is_clocked:
             self.step(cycles)
-        self.poke(rst.name, 0)
+        self.poke_many({r.name: 1 if r.active_low else 0 for r in resets})
 
     def __call__(self, **inputs: int) -> dict[str, int]:
         """Combinational convenience: set inputs, return all outputs."""
-        for k, v in inputs.items():
-            self.poke(k, v)
+        self.poke_many(inputs)
         return self.outputs()

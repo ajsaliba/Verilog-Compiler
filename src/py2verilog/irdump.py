@@ -31,6 +31,8 @@ def expr_str(e: ir.Expr) -> str:
         return f"cast<{e.type}>({expr_str(e.a)})"
     if isinstance(e, ir.Call):
         return f"{e.func.name}({', '.join(expr_str(a) for a in e.args)}){t}"
+    if isinstance(e, ir.Tristate):
+        return f"tristate({expr_str(e.value)}, {expr_str(e.enable)}){t}"
     return repr(e)
 
 
@@ -59,14 +61,25 @@ def stmts_str(stmts: list[ir.Stmt], depth: int) -> list[str]:
 
 
 def dump_module(m: ir.Module) -> str:
-    out = [f"module {m.name}"]
+    kind = " (extern" + (", simulation model)" if m.has_model else ")") if m.extern else ""
+    out = [f"module {m.name}{kind}"]
+    for k, v in m.params.items():
+        out.append(f"  param {k} = {v!r}")
     for p in m.ports:
         role = f" [{p.role.value}]" if p.role is not ir.Role.DATA else ""
+        if p.role is ir.Role.RESET:
+            role = (
+                role[:-1]
+                + (", async" if p.async_reset else "")
+                + (", active low" if p.active_low else "")
+                + "]"
+            )
         out.append(f"  {p.kind.value} {p.name}: {p.type}{role}")
     for s in m.signals:
         extra = " (reg)" if s.procedural else ""
         reset = f" reset={s.reset}" if s.reset is not None else ""
-        out.append(f"  {s.kind.value} {s.name}: {s.type}{extra}{reset}")
+        init = f" init[{len(s.init)}]" if s.init is not None else ""
+        out.append(f"  {s.kind.value} {s.name}: {s.type}{extra}{reset}{init}")
     for item in m.items:
         if isinstance(item, ir.ContAssign):
             out.append(f"  assign {item.target.name} = {expr_str(item.value)}")
@@ -79,21 +92,31 @@ def dump_module(m: ir.Module) -> str:
                 if item.reset
                 else ""
             )
-            out.append(f"  seq ({item.label}) @ {item.clock.name}{rst}:")
+            edge = "negedge " if item.negedge else ""
+            out.append(f"  seq ({item.label}) @ {edge}{item.clock.name}{rst}:")
             if item.reset_body:
                 out.append("    on reset:")
                 out += stmts_str(item.reset_body, 3)
             out += stmts_str(item.body, 2)
         elif isinstance(item, ir.Instance):
             conns = ", ".join(f"{k}={expr_str(v)}" for k, v in item.conns.items())
-            out.append(f"  instance {item.name}: {item.module.name}({conns})")
+            params = "".join(f" #{k}={v!r}" for k, v in item.params.items())
+            out.append(f"  instance {item.name}: {item.module.name}{params}({conns})")
     for f in m.functions:
         out.append(
             f"  function {f.name}({', '.join(f'{a.name}: {a.type}' for a in f.args)}) -> {f.ret_type}:"
         )
+        if f.table is not None:
+            out.append(f"    rom[{len(f.table)}] = {table_preview(f.table)}")
+            continue
         out += stmts_str(f.body, 2)
     return "\n".join(out)
 
 
 def dump_design(d: ir.Design) -> str:
     return "\n\n".join(dump_module(m) for m in d.modules) + "\n"
+
+
+def table_preview(values: tuple[int, ...], limit: int = 16) -> str:
+    head = ", ".join(str(v) for v in values[:limit])
+    return f"({head}{', ...' if len(values) > limit else ''})"

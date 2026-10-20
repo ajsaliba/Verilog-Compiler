@@ -23,7 +23,8 @@ finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.ven
 
 | Change | Files |
 | --- | --- |
-| What the compiler returns | `server/bridge.py` (actions `info compile schematic verify`) → `shared/api.ts` |
+| What the compiler returns | `server/bridge.py` (actions `info compile schematic verify pins`) → `shared/api.ts` |
+| Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `PERIPHERALS` (`Sections.tsx`) |
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
 | Playground behaviour | `src/components/playground/Playground.tsx`, `Editor.tsx`, `Panes.tsx` |

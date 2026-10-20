@@ -5,6 +5,8 @@ export interface Example {
   name: string;
   description: string;
   source: string;
+  /** Group in the example picker: "Basics", "Displays", "Communication" or "Input & output". */
+  category: string;
 }
 
 export interface InfoResponse {
@@ -13,10 +15,21 @@ export interface InfoResponse {
   examples: Example[];
 }
 
+/** What Extern modules (vendor primitives) become in the Verilog. */
+export type ExternMode = "omit" | "stub" | "model";
+
 export interface CompileRequest {
   source: string;
   top?: string;
   lineComments?: boolean;
+  externs?: ExternMode;
+}
+
+export const PIN_FORMATS = ["xdc", "pcf", "lpf", "cst", "qsf", "sdc"] as const;
+export type PinFormat = (typeof PIN_FORMATS)[number];
+
+export interface PinsRequest extends CompileRequest {
+  format: PinFormat;
 }
 
 export interface SchematicRequest extends CompileRequest {
@@ -51,8 +64,14 @@ export interface Port {
 export interface ModuleSummary {
   name: string;
   top: boolean;
+  /** Defined outside the design (a vendor primitive or IP); `model`: it has a simulation model. */
+  extern: boolean;
+  model: boolean;
+  /** Parameters of an extern module (their defaults). */
+  params: Record<string, string | number>;
   inputs: Port[];
   outputs: Port[];
+  inouts: Port[];
   registers: string[];
   memories: string[];
   instances: string[];
@@ -86,11 +105,24 @@ export interface VerifyResult {
   cycles: number;
   mismatches: string[];
   log: string;
+  /** Why the module could not be simulated (an extern without a model), or null. */
+  skipped: string | null;
 }
 
 export type VerifyResponse =
   | { ok: boolean; available: boolean; results: VerifyResult[] }
   | (Failure & { available: true; results: [] });
+
+export interface PinsSuccess {
+  ok: true;
+  format: PinFormat;
+  text: string;
+  /** Package pins assigned, and the top-level ports without one. */
+  pins: number;
+  unassigned: string[];
+}
+
+export type PinsResponse = PinsSuccess | Failure;
 
 /** Body of every non-2xx response. */
 export interface ErrorResponse {

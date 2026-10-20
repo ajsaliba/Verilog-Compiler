@@ -35,7 +35,12 @@ Write down, before coding:
 | Unsupported-construct message | `frontend/lower.py:check_misc_stmt` |
 | Verilog printing | `backend/verilog.py` `ExprPrinter._node` / `VerilogBackend._stmts` |
 | Part-select legality (hoisting) | `passes/legalize.py` |
-| Simulation | `sim.py` (`ModuleSim.eval` / `_exec`) — reuse `semantics.eval_*` |
+| Simulation | `sim.py` (`ModuleSim.eval` / `_exec`; event loop in `Simulator.propagate`) — reuse `semantics.eval_*` |
+| Compile-time values (tables, comprehensions) | `frontend/program.py` `_const` / `_const_call` / `make_table` |
+| Module parameters, externs, ROM functions | `frontend/modules.py` `Compiler.module` / `param_values` / `table_function` |
+| Instance binding (clocks, resets, pads) | `frontend/context.py` `ModuleBuilder.instantiate` |
+| Testbench behaviour | `verify.py` (`random_vectors`, `make_testbench`) |
+| Schematic | `viz/netlist.py` (every new IR node needs a case) |
 
 Prefer expressing the feature with **existing IR nodes** (e.g. `min/max` lower to
 `Mux` + `Compare`); then backend and simulator need no change.

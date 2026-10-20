@@ -45,7 +45,7 @@ function AsciiChip() {
   );
 }
 
-const TOOLS = ["Icarus Verilog", "Verilator", "Yosys"];
+const TOOLS = ["Icarus Verilog", "Verilator", "Yosys", "nextpnr"];
 
 export function Hero({ version }: { version?: string }) {
   return (
@@ -78,7 +78,7 @@ export function Hero({ version }: { version?: string }) {
             py2verilog compiles a statically sized subset of Python into synthesizable Verilog. Functions
             become modules, <code className="font-mono text-[0.9em] text-fg">match</code> becomes{" "}
             <code className="font-mono text-[0.9em] text-fg">case</code>, registers become flip-flops, and every
-            design is checked cycle by cycle against Python.
+            design is checked cycle by cycle against Python — from a blinking LED to VGA, HDMI, LCDs and IR remotes.
           </p>
           <p className="mt-3.5 max-w-xl animate-fade-up text-[0.95rem] leading-7 text-muted italic [animation-delay:200ms]">
             Pure Python <span className="text-line-strong not-italic">·</span> Runs on your machine{" "}
