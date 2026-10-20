@@ -6,8 +6,11 @@ import { Playground } from "./components/playground/Playground.tsx";
 import { Closing, Features, Language, Pipeline, QuickStart } from "./components/Sections.tsx";
 import { Topbar } from "./components/Topbar.tsx";
 import { api } from "./lib/api.ts";
+import { usePointerEffects, useReveal } from "./lib/pointer.ts";
 
 export function App() {
+  usePointerEffects();
+  useReveal();
   const [info, setInfo] = useState<InfoResponse>();
   const [infoError, setInfoError] = useState<string>();
   useEffect(() => {
@@ -16,6 +19,7 @@ export function App() {
 
   return (
     <div id="top" className="min-h-dvh overflow-x-clip">
+      <div id="cursor-glow" aria-hidden />
       <a href="#playground" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">
         Skip to the playground
       </a>

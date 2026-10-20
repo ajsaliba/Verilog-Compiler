@@ -9,6 +9,7 @@ import {
   IconShield,
   IconTree,
   LinkButton,
+  Magnetic,
   SectionHeader,
   Tabs,
   cx,
@@ -76,7 +77,7 @@ export function QuickStart() {
         Install the compiler, then compile, verify or draw any script. Icarus Verilog is optional and only
         needed for <code className="font-mono text-fg-2">verify</code>.
       </SectionHeader>
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
+      <div data-spotlight data-reveal className="spot-border mx-auto max-w-3xl overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
           <Tabs
             label="Install method"
@@ -168,14 +169,14 @@ export function Features() {
         Exact bit widths, signedness unified in the frontend, legalised IR, and a test suite that runs
         every example through real Verilog tools.
       </SectionHeader>
-      <div className="grid overflow-hidden rounded-xl border border-line bg-line gap-px sm:grid-cols-2 lg:grid-cols-3">
+      <div data-spotlight data-reveal className="spot-grid grid gap-px overflow-hidden rounded-xl border border-line sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map(({ icon: Icon, title, text }, i) => (
-          <article key={title} className="group bg-page px-6 py-7 transition-colors duration-200 hover:bg-surface">
+          <article key={title} data-spotlight className="spot-fill group bg-page px-6 py-7">
             <div className="flex items-center justify-between">
-              <span className="grid size-9 place-items-center rounded-lg border border-accent-line bg-accent-soft text-accent">
+              <span className="grid size-9 place-items-center rounded-lg border border-accent-line bg-accent-soft text-accent transition-transform duration-300 ease-out-soft group-hover:-translate-y-0.5 group-hover:scale-105">
                 <Icon />
               </span>
-              <span className="font-mono text-xs text-muted/70">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-mono text-xs text-muted/70 transition-colors group-hover:text-accent">{String(i + 1).padStart(2, "0")}</span>
             </div>
             <h3 className="mt-5 font-semibold tracking-tight">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
@@ -203,16 +204,24 @@ export function Pipeline() {
         <code className="font-mono text-fg-2">semantics.py</code> defines every type rule once; the frontend, the
         simulator and the verifier all use it, so the Python model and the Verilog can't disagree silently.
       </SectionHeader>
-      <ol className="grid gap-3 md:grid-cols-5">
+      {/* The track: a signal runs through every stage, like data through the passes. */}
+      <div aria-hidden className="relative mb-4 hidden h-px overflow-hidden bg-line md:block">
+        <span className="signal absolute inset-y-0 left-0 w-1/5" />
+      </div>
+      <ol data-reveal className="grid gap-3 md:grid-cols-5">
         {STAGES.map((s, i) => (
-          <li key={s.name} className="relative rounded-xl border border-line bg-surface/60 p-5">
-            <span className="font-mono text-xs text-accent">{String(i + 1).padStart(2, "0")}</span>
+          <li
+            key={s.name}
+            data-spotlight
+            className="spot-border spot-fill group relative rounded-xl border border-line bg-surface/60 p-5 transition-[translate,border-color] duration-300 ease-out-soft hover:-translate-y-1 hover:border-line-strong"
+          >
+            <span className="flex items-center gap-2 font-mono text-xs text-accent">
+              <span className="size-1.5 rounded-full bg-accent transition-shadow duration-300 group-hover:shadow-[0_0_0_4px_var(--accent-soft)]" />
+              {String(i + 1).padStart(2, "0")}
+            </span>
             <h3 className="mt-2 font-semibold">{s.name}</h3>
             <p className="mt-1 font-mono text-[11px] text-sea">{s.file}</p>
             <p className="mt-3 text-sm leading-6 text-muted">{s.text}</p>
-            {i < STAGES.length - 1 && (
-              <span aria-hidden className="absolute top-1/2 -right-2.5 z-10 hidden size-4 -translate-y-1/2 rotate-45 border-t border-r border-line-strong bg-page md:block" />
-            )}
           </li>
         ))}
       </ol>
@@ -243,14 +252,14 @@ export function Language() {
         </a>
         .
       </SectionHeader>
-      <div className="overflow-hidden rounded-xl border border-line">
+      <div data-spotlight data-reveal className="spot-border overflow-hidden rounded-xl border border-line">
         <div className="hidden grid-cols-[1fr_1fr_0.9fr] border-b border-line bg-surface px-5 py-3 font-mono text-[0.7rem] font-semibold tracking-[0.1em] text-muted uppercase md:grid">
           <span>Python</span>
           <span>Verilog</span>
           <span>Rule</span>
         </div>
         {MAPPING.map(([py, v, rule]) => (
-          <div key={py} className="grid gap-2 border-b border-line px-5 py-4 last:border-b-0 hover:bg-surface/50 md:grid-cols-[1fr_1fr_0.9fr] md:items-center md:gap-4">
+          <div key={py} className="grid gap-2 border-b border-line px-5 py-4 transition-colors duration-200 last:border-b-0 hover:bg-surface/60 md:grid-cols-[1fr_1fr_0.9fr] md:items-center md:gap-4">
             <code className="font-mono text-[12.5px] break-words">{render(highlightPython(py))}</code>
             <code className="font-mono text-[12.5px] break-words">{render(highlightVerilog(v))}</code>
             <span className="text-sm text-muted">{rule}</span>
@@ -272,9 +281,10 @@ const render = (tokens: Token[]) =>
 
 export function Closing() {
   return (
-    <section className="relative overflow-hidden px-4 py-24 text-center sm:px-6">
+    <section data-spotlight className="relative overflow-hidden px-4 py-24 text-center sm:px-6">
       <div className="dot-grid pointer-events-none absolute inset-0 rotate-180" />
-      <div className="relative">
+      <div className="dot-grid-lit pointer-events-none absolute inset-0" />
+      <div data-reveal className="relative">
         <span className="eyebrow">Open source · MIT</span>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
           Pull up a <Em>bench</Em>.
@@ -284,9 +294,11 @@ export function Closing() {
           expected — or send a pull request.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton variant="primary" href={DOCS.issues} target="_blank" rel="noreferrer">
-            Open an issue
-          </LinkButton>
+          <Magnetic>
+            <LinkButton variant="primary" href={DOCS.issues} target="_blank" rel="noreferrer">
+              Open an issue
+            </LinkButton>
+          </Magnetic>
           <LinkButton href={DOCS.contributing} target="_blank" rel="noreferrer">
             Contributing guide
           </LinkButton>

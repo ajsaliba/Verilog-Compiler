@@ -7,6 +7,13 @@ Icarus differential check with one click. The visual design follows
 hero grid with ASCII art, monospace eyebrows and serif-italic emphasis, and both a dark
 and a light theme.
 
+With a mouse, the page reacts to the pointer as it moves: card borders and the gaps of
+the feature grid light up near it, the hero's dot grid glows under it, the traces of the
+ASCII chip carry pulses wherever it passes, the main buttons lean towards it, and a
+soft glow trails it across the page. Touch devices and `prefers-reduced-motion` get
+the static page. Sections fade in as they scroll into view, and the top bar marks the
+section you are reading.
+
 ![The playground](images/web-ui.png)
 
 ## Running it
@@ -69,7 +76,8 @@ web/
 ├── shared/api.ts      request/response types used by the server and the UI
 ├── src/               React + Tailwind CSS v4 (Vite)
 │   ├── components/    Topbar, Hero, Sections, Footer, playground/ (Editor, Panes)
-│   └── lib/           API client, syntax highlighting, share links, ASCII art
+│   └── lib/           API client, syntax highlighting, share links, ASCII art,
+│                      pointer effects and scroll reveal (pointer.ts)
 └── test/              node:test suites for the server
 ```
 

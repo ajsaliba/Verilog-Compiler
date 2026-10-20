@@ -36,9 +36,14 @@ export function LinkButton({ variant = "ghost", size = "md", className, ...rest 
   return <a className={buttonClass(variant, size, className)} {...rest} />;
 }
 
+/** Leans its child towards a nearby mouse pointer (lib/pointer.ts). */
+export function Magnetic({ children }: { children: ReactNode }) {
+  return <span data-magnetic>{children}</span>;
+}
+
 export function SectionHeader({ id, eyebrow, title, children }: { id?: string; eyebrow: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <header id={id} className="mx-auto mb-10 max-w-3xl text-center">
+    <header id={id} data-reveal className="mx-auto mb-10 max-w-3xl text-center">
       <span className="eyebrow">{eyebrow}</span>
       <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
       {children && <p className="mt-4 text-[0.95rem] leading-7 text-muted text-pretty">{children}</p>}

@@ -216,4 +216,117 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
   }
+
+  /* --- Pointer effects (lib/pointer.ts sets --sx/--sy; html.pointer-fx turns them on) --- */
+
+  /* A ring of light on the element's edge, nearest the pointer. */
+  .spot-border {
+    position: relative;
+    isolation: isolate;
+  }
+  .spot-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: 1px;
+    border-radius: inherit;
+    background: radial-gradient(240px circle at var(--sx, -999px) var(--sy, -999px), var(--accent), transparent 70%);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out-soft);
+  }
+  /* A soft wash of colour under the content. */
+  .spot-fill {
+    position: relative;
+    isolation: isolate;
+  }
+  .spot-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(360px circle at var(--sx, -999px) var(--sy, -999px), var(--accent-soft), transparent 65%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out-soft);
+  }
+  /* For a grid drawn with gap-px over a line-coloured background: the gaps light up. */
+  .spot-grid {
+    background-color: var(--border-subtle);
+  }
+  .pointer-fx .spot-grid {
+    background-image: radial-gradient(280px circle at var(--sx, -999px) var(--sy, -999px), var(--accent-border), transparent 70%);
+  }
+  .pointer-fx .spot-border::before,
+  .pointer-fx .spot-fill::after {
+    opacity: 1;
+  }
+
+  /* Accent dots revealed around the pointer, over .dot-grid. */
+  .dot-grid-lit {
+    background-image: radial-gradient(var(--accent) 1.1px, transparent 1.6px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(180px circle at var(--sx, -999px) var(--sy, -999px), #000, transparent 75%);
+    opacity: 0;
+    transition: opacity 0.5s var(--ease-out-soft);
+  }
+  .pointer-fx .dot-grid-lit {
+    opacity: 0.55;
+  }
+
+  /* The ambient glow that trails the pointer across the page background. */
+  #cursor-glow {
+    position: fixed;
+    top: -300px;
+    left: -300px;
+    z-index: -1;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--accent-soft), transparent);
+    pointer-events: none;
+    opacity: 0.7;
+    transition: opacity 0.6s;
+    will-change: translate;
+    display: none;
+  }
+  .pointer-fx #cursor-glow {
+    display: block;
+  }
+
+  /* A wrapper (ui.tsx: Magnetic), so the button's own colour transitions stay intact. */
+  [data-magnetic] {
+    display: inline-flex;
+    transition: translate 0.35s var(--ease-out-soft);
+  }
+
+  /* Scroll reveal (lib/pointer.ts: useReveal). Without JS everything is simply visible. */
+  [data-reveal] {
+    transition:
+      opacity 0.8s var(--ease-out-soft),
+      translate 0.8s var(--ease-out-soft);
+  }
+  .reveal-ready [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  /* The signal travelling along the pipeline track. */
+  .signal {
+    background: linear-gradient(90deg, transparent, var(--accent), var(--sea), transparent);
+    animation: signal 3.6s var(--ease-out-soft) infinite;
+  }
+  @keyframes signal {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 500% 0;
+    }
+  }
 }
