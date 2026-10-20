@@ -54,7 +54,7 @@ known-first-party = ["py2verilog"]
 known-local-folder = ["conftest"]
 
 [tool.ruff.lint.per-file-ignores]
-"examples/*" = ["F401", "F821"]
+"examples/*" = ["F401", "F821", "E741"]  # E741: vendor primitives have ports named I and O
 "tests/fixtures/*" = ["F401", "F821"]
 
 [tool.mypy]
