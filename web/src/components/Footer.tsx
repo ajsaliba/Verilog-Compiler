@@ -1,36 +1,33 @@
 import { DOCS, REPO_URL } from "../lib/links.ts";
 import { Logo } from "./Topbar.tsx";
-import { IconArrow, IconGithub } from "./ui.tsx";
+import { CONTAINER, IconArrow, IconGithub, cx } from "./ui.tsx";
 
 const COLUMNS = [
   {
     title: "Product",
     links: [
-      { label: "Playground", href: "#playground" },
       { label: "Install", href: "#quickstart" },
-      { label: "Peripherals", href: "#peripherals" },
-      { label: "Features", href: "#features" },
-      { label: "Pipeline", href: "#pipeline" },
+      { label: "Playground", href: "#playground" },
+      { label: "Examples", href: "#examples" },
+      { label: "Docs", href: DOCS.readme },
     ],
   },
   {
-    title: "Documentation",
+    title: "Resources",
     links: [
-      { label: "Language reference", href: DOCS.language },
+      { label: "Support", href: DOCS.issues },
       { label: "FPGA guide", href: DOCS.fpga },
-      { label: "Architecture", href: DOCS.architecture },
-      { label: "Schematic viewer", href: DOCS.visualization },
-      { label: "Web UI guide", href: DOCS.webUi },
+      { label: "Changelog", href: DOCS.changelog },
+      { label: "Releases", href: DOCS.releases },
     ],
   },
   {
-    title: "Community",
+    title: "Project",
     links: [
-      { label: "GitHub", href: REPO_URL },
-      { label: "Issues", href: DOCS.issues },
-      { label: "Pull requests", href: DOCS.pulls },
+      { label: "About", href: "#about" },
       { label: "Contributing", href: DOCS.contributing },
-      { label: "Changelog", href: DOCS.changelog },
+      { label: "License", href: DOCS.license },
+      { label: "GitHub", href: REPO_URL },
     ],
   },
 ];
@@ -38,25 +35,17 @@ const COLUMNS = [
 export function Footer({ version }: { version?: string }) {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-[75rem] gap-10 px-4 py-14 sm:px-6 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className={cx(CONTAINER, "grid gap-10 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(3,1fr)]")}>
         <div className="sm:col-span-3 md:col-span-1">
           <Logo />
-          <p className="mt-4 max-w-xs text-sm leading-6 text-muted">
-            An open-source compiler from Python to synthesizable Verilog. Written from scratch, verified in
-            Icarus, linted by Verilator, synthesised by Yosys.
-          </p>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-md border border-line px-3 py-1.5 font-mono text-xs text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-          >
-            <IconGithub /> ajsaliba/Verilog-Compiler
+          <p className="mt-4 text-sm text-muted">An independent open-source project.</p>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" className="mt-4 inline-flex rounded-md p-2 -ml-2 text-muted transition-colors hover:bg-surface hover:text-fg">
+            <IconGithub className="size-5" />
           </a>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>
-            <h3 className="font-mono text-[0.72rem] font-semibold tracking-[0.1em] text-muted uppercase">{col.title}</h3>
+            <h2 className="font-mono text-[0.72rem] font-semibold tracking-[0.1em] text-muted uppercase">{col.title}</h2>
             <ul className="mt-4 space-y-2.5">
               {col.links.map((l) => (
                 <li key={l.label}>
@@ -74,15 +63,10 @@ export function Footer({ version }: { version?: string }) {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-[75rem] flex-wrap items-center justify-between gap-2 px-4 py-5 font-mono text-xs text-muted sm:px-6">
-          <span>
-            © 2026 Antonios Saliba · Released under the{" "}
-            <a href={DOCS.license} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-fg hover:underline">
-              MIT License
-            </a>
-          </span>
+        <div className={cx(CONTAINER, "flex flex-wrap items-center justify-between gap-2 py-5 font-mono text-xs text-muted")}>
+          <span>Open-source Python-to-hardware compiler. © 2026 Antonios Saliba</span>
           <span className="flex items-center gap-4">
-            {version && <span>py2verilog v{version}</span>}
+            {version && <span>v{version}</span>}
             <a href="#top" className="inline-flex items-center gap-1 hover:text-fg">
               Back to top <IconArrow className="size-3 -rotate-90" />
             </a>

@@ -3,7 +3,7 @@ import type { InfoResponse } from "../shared/api.ts";
 import { Footer } from "./components/Footer.tsx";
 import { Hero } from "./components/Hero.tsx";
 import { Playground } from "./components/playground/Playground.tsx";
-import { Community, Features, Language, Peripherals, Pipeline, QuickStart } from "./components/Sections.tsx";
+import { About, Builds, Features, Invite, Links, QuickStart, Rail, WorksWith } from "./components/Sections.tsx";
 import { Topbar } from "./components/Topbar.tsx";
 import { api } from "./lib/api.ts";
 import { usePointerEffects, useReveal } from "./lib/pointer.ts";
@@ -25,14 +25,17 @@ export function App() {
       </a>
       <Topbar version={info?.version} />
       <main>
-        <Hero version={info?.version} examples={info?.examples.length} />
-        <Playground info={info} infoError={infoError} />
-        <QuickStart />
-        <Peripherals />
-        <Features />
-        <Pipeline />
-        <Language />
-        <Community />
+        <Hero />
+        <Rail>
+          <QuickStart />
+          <Playground info={info} infoError={infoError} />
+          <Features />
+          <WorksWith />
+          <Builds />
+          <Links />
+          <About />
+          <Invite />
+        </Rail>
       </main>
       <Footer version={info?.version} />
     </div>

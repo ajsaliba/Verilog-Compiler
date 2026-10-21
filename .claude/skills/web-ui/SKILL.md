@@ -24,11 +24,11 @@ finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.ven
 | Change | Files |
 | --- | --- |
 | What the compiler returns | `server/bridge.py` (actions `info compile schematic verify pins`) → `shared/api.ts` |
-| Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `PERIPHERALS` (`Sections.tsx`) |
+| Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `BUILDS` (`Sections.tsx`) |
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
 | Playground behaviour | `src/components/playground/Playground.tsx` (workbench: toolbar, split, full screen, narrow-screen pane switch), `ExamplePicker.tsx`, `Editor.tsx`, `Panes.tsx` |
-| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx` (ends with `Community`), `Topbar.tsx`, `Footer.tsx` |
+| Marketing sections | `src/components/Hero.tsx`, `Sections.tsx` (`Rail` column; Quick Start, What It Does, Works With, Examples, links, About, Invite), `Topbar.tsx`, `Footer.tsx` |
 | Repository and docs URLs, install command | `src/lib/links.ts` (`DOCS`, `INSTALL`) |
 | Fonts, link previews | `src/main.tsx` (`@fontsource` imports), `index.html` (OG tags), `public/og.png` |
 | Colours, fonts, themes | `src/index.css` (`:root` tokens, light overrides twice, `@theme inline`) |
@@ -40,6 +40,12 @@ Rules:
   TypeScript side, `ruff`/`mypy` the bridge).
 - Compile errors are data (`{ok: false, error}`), not HTTP errors. HTTP 400 is only for a
   malformed request (bridge exits 2).
+- Content stays brief and non-technical, laid out like openclaw.ai (eyebrow `SectionHeader`
+  with a right-hand link, 1px grids, one `Rail` column). Header, hero,
+  every section (the playground included) and footer use `CONTAINER` from `ui.tsx`, so their
+  edges line up at every width; do not give a section its own max width. Technical detail
+  belongs in the repository; link to it from `DOCS` in `lib/links.ts` instead of adding
+  tables or pipelines to the page.
 - Design language (keep it consistent): tokens from openclaw.ai — ink `#101012`/paper
   `#f6f5f3`, coral accent `#f5654a`/`#d84a31`, sea `#4fc8ae`/`#14806e`; mono uppercase
   `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
