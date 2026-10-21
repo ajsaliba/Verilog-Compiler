@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { H, W, drawChip, pulseFrame } from "../lib/asciiChip.ts";
 import { pointerEffectsEnabled } from "../lib/pointer.ts";
-import { Em, IconArrow, LinkButton, Magnetic } from "./ui.tsx";
+import { CONTAINER, Em, IconArrow, LinkButton, Magnetic, cx } from "./ui.tsx";
 import { DOCS } from "../lib/links.ts";
 
 function AsciiChip() {
@@ -52,7 +52,7 @@ export function Hero() {
       <div className="dot-grid-lit pointer-events-none absolute inset-0" />
       <div className="relative z-10">
         <AsciiChip />
-        <div className="relative mt-2 flex flex-col items-center px-5 pb-16 sm:-mt-2 sm:px-6 sm:pb-20">
+        <div className={cx(CONTAINER, "relative mt-2 flex flex-col items-center pb-16 sm:-mt-2 sm:pb-20")}>
           <p className="eyebrow animate-fade-up text-balance">Open source · Runs on your machine · Free forever</p>
           <h1 className="mt-5 mb-6 max-w-4xl animate-fade-up text-[2.4rem] leading-[1.08] font-semibold tracking-[-0.03em] text-balance [animation-delay:80ms] sm:text-6xl">
             Python that <Em>really</Em> becomes hardware.

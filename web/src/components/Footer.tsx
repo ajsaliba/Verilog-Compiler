@@ -1,6 +1,6 @@
 import { DOCS, REPO_URL } from "../lib/links.ts";
 import { Logo } from "./Topbar.tsx";
-import { IconArrow, IconGithub } from "./ui.tsx";
+import { CONTAINER, IconArrow, IconGithub, cx } from "./ui.tsx";
 
 const COLUMNS = [
   {
@@ -35,7 +35,7 @@ const COLUMNS = [
 export function Footer({ version }: { version?: string }) {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-[1060px] gap-10 px-5 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(3,1fr)] md:px-10">
+      <div className={cx(CONTAINER, "grid gap-10 py-14 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(3,1fr)]")}>
         <div className="sm:col-span-3 md:col-span-1">
           <Logo />
           <p className="mt-4 text-sm text-muted">An independent open-source project.</p>
@@ -63,7 +63,7 @@ export function Footer({ version }: { version?: string }) {
         ))}
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-[1060px] flex-wrap items-center justify-between gap-2 px-5 py-5 font-mono text-xs text-muted md:px-10">
+        <div className={cx(CONTAINER, "flex flex-wrap items-center justify-between gap-2 py-5 font-mono text-xs text-muted")}>
           <span>Open-source Python-to-hardware compiler. © 2026 Antonios Saliba</span>
           <span className="flex items-center gap-4">
             {version && <span>v{version}</span>}

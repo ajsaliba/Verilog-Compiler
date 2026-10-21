@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import {
+  CONTAINER,
   CopyButton,
   Em,
   IconArrow,
@@ -24,7 +25,7 @@ import { DOCS, INSTALL, REPO_URL } from "../lib/links.ts";
 
 /** openclaw's rail: one centred column with hairline sides, sections split by hairlines. */
 export function Rail({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-[1060px] px-5 md:border-x md:border-line md:px-10">{children}</div>;
+  return <div className={cx(CONTAINER, "md:border-line!")}>{children}</div>;
 }
 
 const Section = ({ id, children, className }: { id?: string; children: ReactNode; className?: string }) => (
@@ -272,7 +273,7 @@ const CTAS = [
 
 export function Links() {
   return (
-    <nav aria-label="Community and resources" className="-mx-5 grid grid-cols-2 border-y border-dashed border-line md:-mx-10 lg:grid-cols-5">
+    <nav aria-label="Community and resources" className="mb-14 grid grid-cols-2 gap-px border border-line bg-line sm:mb-16 lg:grid-cols-5">
       {CTAS.map(({ icon: Icon, label, sub, href }, i) => (
         <a
           key={label}
@@ -281,9 +282,7 @@ export function Links() {
           rel="noreferrer"
           data-spotlight
           className={cx(
-            "spot-fill group flex min-h-44 flex-col items-start border-line p-6 transition-colors hover:bg-surface/60 lg:min-h-64 lg:border-l lg:p-8 lg:first:border-l-0",
-            i % 2 === 1 && "max-lg:border-l",
-            i > 1 && "max-lg:border-t",
+            "spot-fill group flex min-h-44 flex-col items-start bg-page p-6 transition-colors hover:bg-surface/60 lg:min-h-56",
             i === CTAS.length - 1 && "max-lg:col-span-2",
           )}
         >
@@ -300,7 +299,7 @@ export function Links() {
 
 export function About() {
   return (
-    <Section id="about" className="border-t-0">
+    <Section id="about">
       <SectionHeader title="Who is behind py2verilog" link="Read the license" href={DOCS.license} />
       <div className="max-w-[720px] space-y-4 text-[0.95rem] leading-[1.8] text-fg-2">
         <p>
@@ -331,7 +330,7 @@ export function About() {
 
 export function Invite() {
   return (
-    <section id="community" data-spotlight className="relative overflow-hidden border-t border-line px-5 py-20 text-center sm:py-24">
+    <section id="community" data-spotlight className="relative overflow-hidden border-t border-line py-20 text-center sm:py-24">
       <div className="dot-grid pointer-events-none absolute inset-0 rotate-180" />
       <div className="dot-grid-lit pointer-events-none absolute inset-0" />
       <div data-reveal className="relative mx-auto max-w-xl">

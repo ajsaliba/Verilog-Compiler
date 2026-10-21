@@ -28,16 +28,14 @@ export function App() {
         <Hero />
         <Rail>
           <QuickStart />
-        </Rail>
-        <Playground info={info} infoError={infoError} />
-        <Rail>
+          <Playground info={info} infoError={infoError} />
           <Features />
           <WorksWith />
           <Builds />
           <Links />
           <About />
+          <Invite />
         </Rail>
-        <Invite />
       </main>
       <Footer version={info?.version} />
     </div>

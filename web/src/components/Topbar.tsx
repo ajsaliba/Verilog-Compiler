@@ -1,7 +1,7 @@
 import { type MouseEvent, useEffect, useState } from "react";
 import { DOCS, REPO_URL } from "../lib/links.ts";
 import { load, save } from "../lib/storage.ts";
-import { IconArrow, IconClose, IconExternal, IconGithub, IconMenu, IconMoon, IconSun, LinkButton, cx } from "./ui.tsx";
+import { CONTAINER, IconArrow, IconClose, IconExternal, IconGithub, IconMenu, IconMoon, IconSun, LinkButton, cx } from "./ui.tsx";
 
 export const NAV = [
   { href: "#features", label: "Product" },
@@ -9,7 +9,6 @@ export const NAV = [
   { href: "#playground", label: "Playground" },
   { href: "#works-with", label: "Boards" },
   { href: "#examples", label: "Examples" },
-  { href: "#about", label: "About" },
   { href: DOCS.readme, label: "Docs", external: true },
 ];
 
@@ -99,7 +98,7 @@ export function Topbar({ version }: { version?: string }) {
         scrolled || open ? "border-line bg-page/85" : "border-transparent bg-page/40",
       )}
     >
-      <nav className="mx-auto flex h-16 max-w-[75rem] items-center gap-6 px-4 sm:px-6" aria-label="Main">
+      <nav className={cx(CONTAINER, "flex h-16 items-center gap-6")} aria-label="Main">
         <div className="flex items-center gap-3">
           <Logo />
           {version && (
@@ -108,13 +107,13 @@ export function Topbar({ version }: { version?: string }) {
               target="_blank"
               rel="noreferrer"
               title="Changelog"
-              className="hidden rounded-full border border-line px-2 py-0.5 font-mono text-[0.68rem] text-muted transition-colors hover:border-line-strong hover:text-fg sm:inline-block"
+              className="hidden rounded-full border border-line px-2 py-0.5 font-mono text-[0.68rem] text-muted transition-colors hover:border-line-strong hover:text-fg xl:inline-block"
             >
               v{version}
             </a>
           )}
         </div>
-        <ul className="relative hidden flex-1 items-center gap-1 md:flex" onMouseLeave={leave}>
+        <ul className="relative hidden flex-1 items-center gap-1 lg:flex" onMouseLeave={leave}>
           <span
             aria-hidden
             className={cx(
@@ -131,7 +130,7 @@ export function Topbar({ version }: { version?: string }) {
                   href={item.href}
                   aria-current={current ? "true" : undefined}
                   {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                  className={cx("relative block rounded-md px-3 py-2 text-sm transition-colors hover:text-fg", current ? "text-fg" : "text-muted")}
+                  className={cx("relative block rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors hover:text-fg", current ? "text-fg" : "text-muted")}
                 >
                   {item.label}
                   {item.external && <IconExternal className="ml-1 inline size-3 -translate-y-px opacity-60" />}
@@ -147,7 +146,7 @@ export function Topbar({ version }: { version?: string }) {
             );
           })}
         </ul>
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository" className="rounded-md p-2.5 text-muted transition-colors hover:bg-surface hover:text-fg">
             <IconGithub />
           </a>
@@ -167,14 +166,14 @@ export function Topbar({ version }: { version?: string }) {
             onClick={() => setOpen((o) => !o)}
             aria-label="Menu"
             aria-expanded={open}
-            className="cursor-pointer rounded-md p-2.5 text-muted hover:bg-surface hover:text-fg md:hidden"
+            className="cursor-pointer rounded-md p-2.5 text-muted hover:bg-surface hover:text-fg lg:hidden"
           >
             {open ? <IconClose /> : <IconMenu />}
           </button>
         </div>
       </nav>
       {open && (
-        <ul className="border-t border-line px-4 py-3 md:hidden">
+        <ul className={cx(CONTAINER, "border-t border-line py-3 lg:hidden")}>
           {NAV.map((item) => (
             <li key={item.label}>
               <a

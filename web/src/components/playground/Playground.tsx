@@ -388,8 +388,8 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
   );
 
   return (
-    <section id="playground" className="scroll-mt-16 border-y border-line px-4 py-14 sm:px-6 sm:py-16">
-      <div className="mx-auto max-w-[90rem]">
+    <section id="playground" className="scroll-mt-16 border-t border-line py-14 sm:py-16">
+      <div>
         <SectionHeader title="Playground" link="How it works" href={DOCS.readme} />
         <p className="mb-6 max-w-2xl text-[0.95rem] leading-7 text-muted">
           <span className="max-lg:hidden">Edit the Python on the left; the hardware on the right updates as you type.</span>
