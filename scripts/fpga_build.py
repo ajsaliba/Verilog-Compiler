@@ -9,8 +9,11 @@ Markdown table of resources and the maximum clock frequency nextpnr reports.
     python scripts/fpga_build.py --family xilinx --summary "$GITHUB_STEP_SUMMARY"
 
 Extern modules become black-box stubs, except for the Xilinx flow where Yosys
-knows the real primitives (OBUFDS, BUFG, MMCME2_BASE...). The script fails if any
-synthesis or routing fails; missing timing (Fmax below a target) is only reported.
+knows the real primitives (OBUFDS, BUFG, MMCME2_BASE...). Examples whose top is
+built around Xilinx clocking (``XILINX_TOPS``) are built on the other families from
+their portable core, with the externs' Python models as logic, since nextpnr cannot
+place a Xilinx primitive. The script fails if any synthesis or routing fails;
+missing timing (Fmax below a target) is only reported.
 """
 
 from __future__ import annotations
@@ -33,7 +36,9 @@ FAMILIES: dict[str, dict[str, object]] = {
     # family: yosys command, nextpnr tool + arguments, cell patterns for LUTs / flip-flops / RAM
     "ice40": {
         "synth": "synth_ice40 -top {top} -json {json}",
-        "pnr": ["nextpnr-ice40", "--up5k", "--package", "sg48", "--pcf-allow-unconstrained"],
+        # synth_ice40 targets the HX family by default; the CT256 package has the I/O
+        # for the widest examples (register_file needs 59 pins, the UP5K SG48 has 39).
+        "pnr": ["nextpnr-ice40", "--hx8k", "--package", "ct256", "--pcf-allow-unconstrained"],
         "lut": r"SB_LUT4",
         "ff": r"SB_DFF\w*",
         "ram": r"SB_RAM40_4K\w*|SB_SPRAM256KA",
@@ -64,6 +69,9 @@ FAMILIES: dict[str, dict[str, object]] = {
         "externs": "omit",  # Yosys has the 7-series primitives
     },
 }
+
+# example: the portable core of a top that instantiates Xilinx-only primitives
+XILINX_TOPS = {"hdmi": "Hdmi"}
 
 
 @dataclass
@@ -101,7 +109,10 @@ def last_line(text: str) -> str:
 
 def build(src: Path, family: str, out: Path) -> Result:
     cfg = FAMILIES[family]
-    result = compile_file(src, externs=str(cfg["externs"]))
+    if family != "xilinx" and src.stem in XILINX_TOPS:
+        result = compile_file(src, top=XILINX_TOPS[src.stem], externs="model")
+    else:
+        result = compile_file(src, externs=str(cfg["externs"]))
     top = result.design.top.name
     res = Result(src.stem, top)
     work = out / family / src.stem

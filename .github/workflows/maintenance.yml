@@ -28,10 +28,10 @@ jobs:
           stale-pr-label: stale
           exempt-issue-labels: "pinned,miscompile,language feature"
           exempt-pr-labels: pinned
-          stale-issue-message: >
+          stale-issue_message: >
             This issue has had no activity for 60 days and will be closed in 14 days
             unless there is new activity. Comment to keep it open.
-          stale-pr-message: >
+          stale-pr_message: >
             This pull request has had no activity for 60 days and will be closed in 14 days
             unless it is updated.
 
@@ -44,11 +44,11 @@ jobs:
     steps:
       - uses: actions/first-interaction@v3
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
             Thanks for opening your first issue! If this is a miscompile, a minimal Python
             snippet plus the output of `py2verilog verify <file>` helps enormously.
-          pr-message: |
+          pr_message: |
             Thanks for your first pull request! Please make sure the description follows the
             template — the **PR checks** workflow validates the title and sections. See
             CONTRIBUTING.md for how to run the tests and update golden files.

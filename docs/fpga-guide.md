@@ -94,8 +94,11 @@ compile; `quartus_pgm` programs the board.
 
 The **FPGA builds** workflow (`.github/workflows/fpga.yml`) runs
 `scripts/fpga_build.py` for each family on every change: Yosys synthesis, nextpnr
-place and route for iCE40 and ECP5, and a table of LUTs, flip-flops, block RAMs and
-Fmax in the run summary. Run it locally with
+place and route for iCE40 (HX8K, CT256 package) and ECP5 (25K, CABGA381) with the pins
+left unconstrained, and a table of LUTs, flip-flops, block RAMs and Fmax in the run
+summary. `hdmi` is built from its portable `Hdmi` core on the Lattice and Gowin
+families (the `OBUFDS` models become plain logic), since `HdmiXilinx`'s MMCM and BUFGs
+exist only on AMD parts. Run it locally with
 `python scripts/fpga_build.py --family ice40 uart vga`.
 
 ## Vendor primitives
