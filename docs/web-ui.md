@@ -9,10 +9,16 @@ and a light theme. The fonts (Inter, JetBrains Mono and Instrument Serif) are
 self-hosted: they come from `@fontsource` packages and Vite bundles them into `dist/`,
 so the page never loads anything from a CDN.
 
-The landing page is laid out like an open-source project's home page. The hero has a
-copyable `pip install` line and the project's numbers, the top bar shows the version
-(linked to the changelog), and a Community section links straight to the bug-report
-and language-feature issue templates and the contributing guide. `index.html` carries
+The landing page is a short, non-technical home page that follows openclaw.ai's layout
+and leaves the technical side to the GitHub repository. It has a hero (eyebrow, headline,
+three lines of copy, an ownership line, *Get started*, *Read the docs*, *Who is behind
+py2verilog*), then a centred column with hairline sides holding Quick Start (a tabbed
+install block), the playground, What It Does (six cards), Works With Everything (boards,
+FPGA families and tools), Examples (four cards that open in the playground), a five-cell
+link grid (support, documentation, GitHub, contributing, changelog), Who is behind
+py2verilog, and a closing *Pull up a bench* invitation. Every technical detail (the
+language mapping, the compiler pipeline, the full list of peripherals) links to the
+repository rather than being repeated on the page. `index.html` carries
 Open Graph and Twitter tags, so a shared link previews with `public/og.png`.
 
 With a mouse, the page reacts to the pointer as it moves: card borders and the gaps of
@@ -69,7 +75,7 @@ play button and the Verilog's copy and download buttons float over the code.
   *Communication* and *Input & output*. The file button in the toolbar opens a
   searchable list with each example's description (arrow keys and <kbd>Enter</kbd>
   work in it). `#example=<name>` in the URL
-  (the landing page's Peripherals cards use it) opens an example directly. Anything
+  (the landing page's Examples cards use it) opens an example directly. Anything
   else you type is kept as a draft in the browser (local storage).
 - **Live compilation**: the script is compiled 350 ms after you stop typing; turn off
   *Compile as you type* in the options menu to compile only with **Compile** or
@@ -105,7 +111,7 @@ web/
 │   └── bridge.py      JSON in on stdin → py2verilog → JSON out on stdout
 ├── shared/api.ts      request/response types used by the server and the UI
 ├── src/               React + Tailwind CSS v4 (Vite)
-│   ├── components/    Topbar, Hero, Sections (incl. Community), Footer, playground/
+│   ├── components/    Topbar, Hero, Sections (Rail, QuickStart, Features, WorksWith, Builds, Links, About, Invite), Footer, playground/
 │   │                  (Playground workbench, Editor, ExamplePicker, Panes)
 │   └── lib/           API client, syntax highlighting, share links, ASCII art,
 │                      pointer effects and scroll reveal (pointer.ts), links.ts

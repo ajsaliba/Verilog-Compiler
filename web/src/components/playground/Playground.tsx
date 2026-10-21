@@ -10,13 +10,13 @@ import type {
   VerifyResponse,
 } from "../../../shared/api.ts";
 import { ApiError, api } from "../../lib/api.ts";
+import { DOCS } from "../../lib/links.ts";
 import { encodeSource, decodeSource, readHashCode } from "../../lib/share.ts";
 import { load, save } from "../../lib/storage.ts";
 import {
   Badge,
   Button,
   CopyButton,
-  Em,
   IconAlert,
   IconCode,
   IconDownload,
@@ -388,16 +388,17 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
   );
 
   return (
-    <section id="playground" className="border-b border-line px-4 py-20 sm:px-6 sm:py-24">
+    <section id="playground" className="scroll-mt-16 border-y border-line px-4 py-14 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-[90rem]">
-        <SectionHeader eyebrow="Playground" title={<>Write Python. Get <Em>gates</Em>.</>}>
-          <span className="max-lg:hidden">Edit on the left; the Verilog, schematic and module summary update as you type.</span>
-          <span className="lg:hidden">Edit the Python, then switch to Output for the Verilog, schematic and module summary.</span>
+        <SectionHeader title="Playground" link="How it works" href={DOCS.readme} />
+        <p className="mb-6 max-w-2xl text-[0.95rem] leading-7 text-muted">
+          <span className="max-lg:hidden">Edit the Python on the left; the hardware on the right updates as you type.</span>
+          <span className="lg:hidden">Edit the Python, then switch to Output to see the hardware it becomes.</span>
           <span className="pointer-coarse:hidden">
             {" "}Press <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">{MOD_KEY}</kbd>+
             <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs">Enter</kbd> to compile by hand.
           </span>
-        </SectionHeader>
+        </p>
 
         {/* The workbench: toolbar, editor | output, status bar. Full screen pins it to the viewport. */}
         <div

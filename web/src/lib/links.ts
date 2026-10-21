@@ -4,7 +4,11 @@ export const docUrl = (file: string) => `${REPO_URL}/blob/main/${file}`;
 /** One command, no clone: pip builds the package straight from the repository. */
 export const INSTALL = `pip install git+${REPO_URL}.git`;
 
+/** The site stays brief; everything technical lives in the repository. */
 export const DOCS = {
+  readme: `${REPO_URL}#readme`,
+  install: `${REPO_URL}#install`,
+  examples: `${REPO_URL}/tree/main/examples`,
   language: docUrl("docs/language-reference.md"),
   architecture: docUrl("docs/architecture.md"),
   visualization: docUrl("docs/visualization.md"),

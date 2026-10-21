@@ -4,13 +4,13 @@ import { load, save } from "../lib/storage.ts";
 import { IconArrow, IconClose, IconExternal, IconGithub, IconMenu, IconMoon, IconSun, LinkButton, cx } from "./ui.tsx";
 
 export const NAV = [
-  { href: "#playground", label: "Playground" },
+  { href: "#features", label: "Product" },
   { href: "#quickstart", label: "Install" },
-  { href: "#peripherals", label: "Peripherals" },
-  { href: "#features", label: "Features" },
-  { href: "#pipeline", label: "Pipeline" },
-  { href: "#language", label: "Language" },
-  { href: DOCS.language, label: "Docs", external: true },
+  { href: "#playground", label: "Playground" },
+  { href: "#works-with", label: "Boards" },
+  { href: "#examples", label: "Examples" },
+  { href: "#about", label: "About" },
+  { href: DOCS.readme, label: "Docs", external: true },
 ];
 
 export function Logo({ className }: { className?: string }) {
@@ -50,10 +50,12 @@ function useActiveSection() {
     const ids = NAV.filter((n) => !n.external).map((n) => n.href.slice(1));
     const onScroll = () => {
       const line = 120;
+      // The nav is not in page order, so take the passed section nearest the line.
       let current: string | undefined;
+      let best = -Infinity;
       for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= line) current = id;
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= line && top > best) [current, best] = [id, top];
       }
       setActive(current);
     };
@@ -157,8 +159,8 @@ export function Topbar({ version }: { version?: string }) {
           >
             {theme === "dark" ? <IconSun /> : <IconMoon />}
           </button>
-          <LinkButton variant="primary" size="sm" href="#playground" className="ml-2 max-sm:hidden">
-            Try it <IconArrow className="size-3.5" />
+          <LinkButton variant="primary" size="sm" href="#quickstart" className="ml-2 max-sm:hidden">
+            Get started <IconArrow className="size-3.5" />
           </LinkButton>
           <button
             type="button"

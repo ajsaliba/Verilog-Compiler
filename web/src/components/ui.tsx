@@ -41,12 +41,22 @@ export function Magnetic({ children }: { children: ReactNode }) {
   return <span data-magnetic>{children}</span>;
 }
 
-export function SectionHeader({ id, eyebrow, title, children }: { id?: string; eyebrow: string; title: ReactNode; children?: ReactNode }) {
+/** openclaw's section header: a mono eyebrow title on the left, a quiet link on the right. */
+export function SectionHeader({ title, link, href }: { title: ReactNode; link?: string; href?: string }) {
+  const external = href?.startsWith("http");
   return (
-    <header id={id} data-reveal className="mx-auto mb-10 max-w-3xl text-center">
-      <span className="eyebrow">{eyebrow}</span>
-      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
-      {children && <p className="mt-4 text-[0.95rem] leading-7 text-muted text-pretty">{children}</p>}
+    <header className="mb-5 flex items-center justify-between gap-4 py-2">
+      <h2 className="font-mono text-[0.8rem] font-semibold tracking-[0.1em] text-accent uppercase">{title}</h2>
+      {link && href && (
+        <a
+          href={href}
+          {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+          className="group inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.76rem] font-medium text-muted transition-colors hover:text-fg"
+        >
+          {link}
+          <IconArrow className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+        </a>
+      )}
     </header>
   );
 }

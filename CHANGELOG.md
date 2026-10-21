@@ -72,6 +72,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   section that opens the bug-report and language-feature issue templates, a fuller
   footer (documentation, community, license, back to top), and Open Graph/Twitter link
   previews with a social image and an Apple touch icon.
+- The web home page is now a brief, non-technical open-source site laid out like
+  openclaw.ai: hero with an ownership line, Quick Start, the playground, What It Does,
+  Works With Everything, four example cards, a resource link grid, Who is behind
+  py2verilog and a closing invitation. The language table, compiler pipeline, stats
+  strip and the full peripheral list moved off the page; it links to the GitHub
+  repository for the technical side.
 - The playground is now one workbench: a toolbar with a searchable, grouped example
   picker, an options menu (top module, externs, live compile, line comments), share,
   download and full screen; a resizable editor/output split that is remembered; and a
