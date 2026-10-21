@@ -5,13 +5,14 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
+/** openclaw's `.btn`: a quiet elevated button; `primary` (a filled red) at most once per view. */
 const BUTTON = {
   primary:
-    "border-accent bg-accent text-on-accent hover:bg-accent-hover hover:border-accent-hover disabled:opacity-60",
-  ghost: "border-line bg-page text-fg hover:bg-surface hover:border-line-strong disabled:opacity-50",
-  quiet: "border-transparent bg-transparent text-muted hover:text-fg hover:bg-surface disabled:opacity-50",
+    "border-transparent bg-primary text-on-primary shadow-[0_1px_3px_var(--accent-soft)] hover:bg-primary-hover hover:shadow-[0_2px_12px_var(--accent-glow)] disabled:opacity-60",
+  ghost: "border-line bg-elevated text-fg hover:bg-hover hover:border-line-strong disabled:opacity-50",
+  quiet: "border-transparent bg-transparent text-muted hover:text-fg hover:bg-hover disabled:opacity-50",
 };
-const SIZE = { md: "min-h-11 px-5 text-[0.82rem]", sm: "min-h-8 px-3 text-xs" };
+const SIZE = { lg: "min-h-11 px-5 text-sm", md: "min-h-10 px-4 text-[13px]", sm: "min-h-8 px-2.5 text-xs" };
 
 type Variant = keyof typeof BUTTON;
 interface Styling {
@@ -21,8 +22,8 @@ interface Styling {
 
 const buttonClass = (variant: Variant, size: keyof typeof SIZE, className?: string) =>
   cx(
-    "inline-flex items-center justify-center gap-2 rounded-md border font-mono font-medium whitespace-nowrap",
-    "transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed",
+    "inline-flex items-center justify-center gap-1.5 rounded-md border font-medium tracking-[-0.01em] whitespace-nowrap",
+    "transition-[background-color,border-color,box-shadow,color] duration-100 ease-out-soft cursor-pointer disabled:cursor-not-allowed",
     BUTTON[variant],
     SIZE[size],
     className,
@@ -42,19 +43,19 @@ export function Magnetic({ children }: { children: ReactNode }) {
 }
 
 /** The one column every part of the page lines up to: header, hero, sections, footer. */
-export const CONTAINER = "mx-auto w-full max-w-[1060px] px-5 md:px-10";
+export const CONTAINER = "mx-auto w-full max-w-[1120px] px-4 sm:px-6 md:px-10";
 
-/** openclaw's section header: a mono eyebrow title on the left, a quiet link on the right. */
+/** openclaw's section heading: plain uppercase text on the left, a quiet link on the right. */
 export function SectionHeader({ title, link, href }: { title: ReactNode; link?: string; href?: string }) {
   const external = href?.startsWith("http");
   return (
-    <header className="mb-5 flex items-center justify-between gap-4 py-2">
-      <h2 className="font-mono text-[0.8rem] font-semibold tracking-[0.1em] text-accent uppercase">{title}</h2>
+    <header className="mb-4 flex items-center justify-between gap-4">
+      <h2 className="eyebrow">{title}</h2>
       {link && href && (
         <a
           href={href}
           {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-          className="group inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.76rem] font-medium text-muted transition-colors hover:text-fg"
+          className="group inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-accent"
         >
           {link}
           <IconArrow className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -64,10 +65,15 @@ export function SectionHeader({ title, link, href }: { title: ReactNode; link?: 
   );
 }
 
-/** Serif italic emphasis, as in openclaw's headings ("The AI that *really* does things"). */
+/** The accented word of a heading (openclaw's page titles are set in the accent). */
 export function Em({ children }: { children: ReactNode }) {
-  return <em className="font-serif font-normal italic text-accent">{children}</em>;
+  return <em className="text-accent italic">{children}</em>;
 }
+
+/** openclaw's `.card`: the one surface, a 14px-radius card that firms its border on hover. */
+export const CARD =
+  "rounded-lg border border-line bg-card transition-[border-color,box-shadow,background-color] duration-200 ease-out-soft";
+export const CARD_HOVER = "hover:border-line-strong hover:shadow-sm";
 
 export interface TabItem<T extends string> {
   id: T;
@@ -98,7 +104,7 @@ export function Tabs<T extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={cx("flex gap-1 overflow-x-auto scrollbar-thin", className)}>
+    <div role="tablist" aria-label={label} className={cx("flex gap-0.5 overflow-x-auto rounded-md border border-line bg-surface p-0.5 scrollbar-thin", className)}>
       {items.map((item, i) => {
         const active = item.id === value;
         return (
@@ -114,8 +120,8 @@ export function Tabs<T extends string>({
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => onKey(e, i)}
             className={cx(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer",
-              active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-fg",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-[7px] px-3 py-1 text-[13px] font-medium transition-colors duration-100 cursor-pointer",
+              active ? "bg-elevated text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
             {item.label}
@@ -158,11 +164,11 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface"
+      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-2 text-left text-[13px] text-fg-2 transition-colors hover:bg-hover"
     >
       {label}
-      <span className={cx("relative h-5 w-9 shrink-0 rounded-full border transition-colors", checked ? "border-accent bg-accent" : "border-line-strong bg-recessed")}>
-        <span className={cx("absolute top-0.5 size-3.5 rounded-full shadow transition-[left]", checked ? "left-[18px] bg-on-accent" : "left-0.5 bg-muted")} />
+      <span className={cx("relative h-5 w-9 shrink-0 rounded-full border transition-colors", checked ? "border-primary bg-primary" : "border-line-strong bg-surface")}>
+        <span className={cx("absolute top-0.5 size-3.5 rounded-full shadow transition-[left]", checked ? "left-[18px] bg-on-primary" : "left-0.5 bg-muted")} />
       </span>
     </button>
   );
@@ -233,7 +239,7 @@ export function Badge({ tone = "muted", children }: { tone?: "muted" | "accent" 
     danger: "border-danger/40 bg-danger-soft text-danger",
   };
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider", tones[tone])}>
+    <span className={cx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium", tones[tone])}>
       {children}
     </span>
   );

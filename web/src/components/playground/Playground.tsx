@@ -9,7 +9,7 @@ import type {
   PinsResponse,
   VerifyResponse,
 } from "../../../shared/api.ts";
-import { ApiError, api } from "../../lib/api.ts";
+import { ApiError, IN_BROWSER, api } from "../../lib/api.ts";
 import { DOCS } from "../../lib/links.ts";
 import { encodeSource, decodeSource, readHashCode } from "../../lib/share.ts";
 import { load, save } from "../../lib/storage.ts";
@@ -132,7 +132,7 @@ function ToolButton({ label, onClick, children, className, ...rest }: { label: s
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={cx("grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg", className)}
+      className={cx("grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg", className)}
       {...rest}
     >
       {children}
@@ -144,14 +144,14 @@ function OptionsMenu({ children }: { children: ReactNode }) {
   const { open, setOpen, ref } = usePopover();
   return (
     <div ref={ref} className="sm:relative">
-      <ToolButton label="Compiler options" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cx(open && "bg-surface text-fg")}>
+      <ToolButton label="Compiler options" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cx(open && "bg-hover text-fg")}>
         <IconSliders />
       </ToolButton>
       {open && (
         <div
           role="dialog"
           aria-label="Compiler options"
-          className="absolute top-full z-40 mt-2 origin-top-right max-sm:inset-x-2 sm:right-0 sm:w-72 animate-[pop_0.16s_var(--ease-out-soft)] rounded-xl border border-line bg-elevated p-2 shadow-panel"
+          className="absolute top-full z-40 mt-2 origin-top-right max-sm:inset-x-2 sm:right-0 sm:w-72 animate-[pop_0.16s_var(--ease-out-soft)] rounded-lg border border-line glass-float p-2 shadow-panel"
         >
           {children}
         </div>
@@ -353,7 +353,9 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
   const failed = !!serverError || !!error;
   const statusDot = cx("size-2 shrink-0 rounded-full", failed ? "bg-danger" : ok ? "bg-sea" : "bg-line-strong", compiling && "animate-pulse");
   const statusText = serverError
-    ? "server unreachable"
+    ? IN_BROWSER
+      ? "compiler failed to load"
+      : "server unreachable"
     : error
       ? `error${error.line ? ` at line ${error.line}:${error.col}` : ""}`
       : compiling && !ok
@@ -388,7 +390,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
   );
 
   return (
-    <section id="playground" className="scroll-mt-16 border-t border-line py-14 sm:py-16">
+    <section id="playground" className="scroll-mt-16 py-12 sm:py-16">
       <div>
         <SectionHeader title="Playground" link="How it works" href={DOCS.readme} />
         <p className="mb-6 max-w-2xl text-[0.95rem] leading-7 text-muted">
@@ -405,11 +407,11 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
           data-spotlight
           className={cx(
             "flex flex-col border-line bg-surface",
-            full ? "fixed inset-0 z-[60] h-dvh" : "spot-border rounded-xl border shadow-panel",
+            full ? "fixed inset-0 z-[60] h-dvh" : "spot-border rounded-lg border shadow-panel",
           )}
         >
           {/* Toolbar */}
-          <div className={cx("relative z-30 flex items-center gap-1.5 border-b border-line bg-surface px-2 py-2 sm:gap-2 sm:px-3", !full && "rounded-t-xl")}>
+          <div className={cx("relative z-30 flex items-center gap-1.5 border-b border-line bg-surface px-2 py-2 sm:gap-2 sm:px-3", !full && "rounded-t-lg")}>
             <ExamplePicker examples={examples} current={example} fileName={fileName} onPick={pick} />
             {!example && source !== null && <Badge>edited</Badge>}
             <p className="hidden min-w-0 flex-1 truncate pl-1 text-sm text-muted md:block" title={selected?.description}>
@@ -449,7 +451,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
                 <button
                   type="button"
                   onClick={() => source !== null && download(fileName, source)}
-                  className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-md border-t border-line px-2 py-2.5 text-sm text-fg-2 hover:bg-surface sm:hidden"
+                  className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-sm border-t border-line px-2 py-2.5 text-sm text-fg-2 hover:bg-hover sm:hidden"
                 >
                   <IconDownload /> Download {fileName}
                 </button>
@@ -461,7 +463,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
             <Button variant="primary" size="sm" onClick={run} disabled={source === null} className="ml-1 min-h-9 max-[479px]:w-9 max-[479px]:px-0" title={`Compile (${MOD_KEY}+Enter)`} aria-label="Compile">
               {compiling ? <Spinner /> : <IconPlay className="size-3.5" />}
               <span className="max-[479px]:hidden">Compile</span>
-              <kbd className="hidden rounded border border-on-accent/30 px-1 font-mono text-[10px] opacity-80 xl:inline pointer-coarse:hidden">{MOD_KEY} ↵</kbd>
+              <kbd className="hidden rounded border border-on-primary/30 px-1 font-mono text-[10px] opacity-80 xl:inline pointer-coarse:hidden">{MOD_KEY} ↵</kbd>
             </Button>
           </div>
 
@@ -508,7 +510,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
                 <Empty>
                   {infoError ?? (
                     <span className="inline-flex items-center gap-2">
-                      <Spinner /> Loading…
+                      <Spinner /> {IN_BROWSER ? "Loading the compiler into your browser…" : "Loading…"}
                     </span>
                   )}
                 </Empty>
@@ -570,7 +572,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
                     )}
                   </Empty>
                 ) : tab === "verify" ? (
-                  <VerifyPane available={info?.iverilog} running={verifying} result={verifyResult} error={verifyError} onRun={runVerify} />
+                  <VerifyPane available={info?.iverilog} runtime={info?.runtime} running={verifying} result={verifyResult} error={verifyError} onRun={runVerify} />
                 ) : (
                   <div className={cx("h-full transition-opacity", stale && "opacity-40")} aria-hidden={stale}>
                     {tab === "verilog" ? (
@@ -609,7 +611,7 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
 
           {/* Status bar */}
           <div
-            className={cx("flex h-8 items-center gap-4 overflow-hidden border-t border-line bg-surface px-3 font-mono text-[11px] whitespace-nowrap text-muted", !full && "rounded-b-xl")}
+            className={cx("flex h-8 items-center gap-4 overflow-hidden border-t border-line bg-surface px-3 font-mono text-[11px] whitespace-nowrap text-muted", !full && "rounded-b-lg")}
             aria-live="polite"
           >
             <span className="flex min-w-0 items-center gap-2">
@@ -629,11 +631,18 @@ export function Playground({ info, infoError }: { info?: InfoResponse; infoError
             )}
             <span className="ml-auto flex items-center gap-3">
               {!live && <span className="hidden sm:inline">live off</span>}
-              {info && (
-                <span className={cx("flex items-center gap-1.5", info.iverilog ? "text-sea" : "text-muted")} title={info.iverilog ? "Icarus Verilog is available for Verify" : "Icarus Verilog is not installed on the server"}>
-                  <span className={cx("size-1.5 rounded-full", info.iverilog ? "bg-sea" : "bg-line-strong")} />
-                  iverilog
+              {info?.runtime === "browser" ? (
+                <span className="flex items-center gap-1.5 text-sea" title="The compiler runs in this tab (Python on WebAssembly); your code never leaves your browser">
+                  <span className="size-1.5 rounded-full bg-sea" />
+                  in your browser
                 </span>
+              ) : (
+                info && (
+                  <span className={cx("flex items-center gap-1.5", info.iverilog ? "text-sea" : "text-muted")} title={info.iverilog ? "Icarus Verilog is available for Verify" : "Icarus Verilog is not installed on the server"}>
+                    <span className={cx("size-1.5 rounded-full", info.iverilog ? "bg-sea" : "bg-line-strong")} />
+                    iverilog
+                  </span>
+                )
               )}
               {info && <span className="hidden md:inline">v{info.version}</span>}
             </span>

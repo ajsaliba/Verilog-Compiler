@@ -1,6 +1,6 @@
 ---
 name: web-ui
-description: Run, change or debug the py2verilog browser playground in web/ — the TypeScript Node.js/Express server, the Python JSON bridge (server/bridge.py) and the React + Tailwind CSS UI styled after openclaw.ai. Use when asked to start the UI/playground/web app, add a field or endpoint to its API, change its look, or when a web CI job fails.
+description: Run, change, debug or deploy the py2verilog website and playground in web/ — the TypeScript Node.js/Express server, the Python JSON bridge (server/bridge.py), the React + Tailwind CSS UI in openclaw's design system, and the static Cloudflare build where the compiler runs in the browser on Pyodide. Use when asked to start the UI/playground/web app, add a field or endpoint to its API, change its look, deploy the site to Cloudflare, or when a web CI or deploy job fails.
 ---
 
 # The web UI (`web/`)
@@ -19,12 +19,27 @@ npm run build && npm start             # production: serves web/dist/
 Windows: set `PY2VERILOG_TOOLS=C:\msys64\ucrt64\bin` before starting so `/api/verify`
 finds Icarus. `PY2VERILOG_PYTHON` overrides the interpreter (default: repo `.venv`).
 
+Static site (what Cloudflare serves; no server, compiler in Pyodide):
+
+```sh
+npm run build:static                   # vite build --mode static -> dist-static/
+npm run preview:static                 # http://localhost:8812
+npm run deploy                         # build:static + wrangler deploy (pinned in "wrangler")
+```
+
+`.github/workflows/deploy-web.yml` deploys `main` and uploads `pr-<n>` previews when the
+`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets exist. On Windows, Wrangler waits
+on a telemetry prompt unless run with `CI=1 WRANGLER_SEND_METRICS=false`; `wrangler dev
+--port N` serves dist-static on Cloudflare's own runtime (workerd) for a final check.
+
 ## Where things are
 
 | Change | Files |
 | --- | --- |
-| What the compiler returns | `server/bridge.py` (actions `info compile schematic verify pins`) → `shared/api.ts` |
-| Example categories | `CATEGORIES` in `server/app.ts`; landing cards in `BUILDS` (`Sections.tsx`) |
+| What the compiler returns | `server/bridge.py` (actions `info compile schematic verify pins`, `handle()`) → `shared/api.ts` |
+| In-browser compiler (static site) | `src/lib/api.ts` (`IN_BROWSER` = mode `static`), `src/lib/browser.ts`, `src/lib/compiler.worker.ts`, `shared/pyodide.ts`, `server/bundle.ts` |
+| Static build, Pyodide files, `_headers` | `staticSite()` in `vite.config.ts`; Cloudflare config `wrangler.jsonc` |
+| Example categories | `CATEGORIES` in `server/examples.ts`; landing cards in `BUILDS` (`Sections.tsx`) |
 | Routes, validation, limits | `server/app.ts` (`MAX_SOURCE`, `MAX_PARALLEL`, per-action timeouts) |
 | Spawning Python | `server/python.ts` (`findPython`, `callBridge`, `BridgeError` status) |
 | Playground behaviour | `src/components/playground/Playground.tsx` (workbench: toolbar, split, full screen, narrow-screen pane switch), `ExamplePicker.tsx`, `Editor.tsx`, `Panes.tsx` |
@@ -40,21 +55,30 @@ Rules:
   TypeScript side, `ruff`/`mypy` the bridge).
 - Compile errors are data (`{ok: false, error}`), not HTTP errors. HTTP 400 is only for a
   malformed request (bridge exits 2).
-- Content stays brief and non-technical, laid out like openclaw.ai (eyebrow `SectionHeader`
-  with a right-hand link, 1px grids, one `Rail` column). Header, hero,
+- Both runtimes share one code path: anything new goes into `bridge.handle`, never into
+  the Express routes or the worker alone. Verify needs native Icarus, so the static site
+  answers `available: false` (`info.runtime === "browser"` changes the message).
+  `npm test` runs `test/static.test.ts` (Pyodide in Node, same Verilog as CPython).
+- Content stays brief and non-technical (plain uppercase `SectionHeader` with a
+  right-hand link, cards, one `Rail` column). Header, hero,
   every section (the playground included) and footer use `CONTAINER` from `ui.tsx`, so their
   edges line up at every width; do not give a section its own max width. Technical detail
   belongs in the repository; link to it from `DOCS` in `lib/links.ts` instead of adding
   tables or pipelines to the page.
-- Design language (keep it consistent): tokens from openclaw.ai — ink `#101012`/paper
-  `#f6f5f3`, coral accent `#f5654a`/`#d84a31`, sea `#4fc8ae`/`#14806e`; mono uppercase
-  `.eyebrow`, headings with a serif-italic `<Em>` word, `dot-grid` backgrounds, 1px
-  `border-line` cards, mono buttons (`Button`/`LinkButton` in `components/ui.tsx`).
-  No CDN fonts or scripts: fonts are `@fontsource` packages (Inter, JetBrains Mono,
-  Instrument Serif for `<Em>`) that Vite bundles. Ligatures stay off for code.
+- Design language: openclaw's design system (github.com/openclaw/openclaw,
+  `ui/docs/design-system`, `ui/src/styles/base.css`; MIT). Dark `#0e1015` / light warm
+  paper `#faf9f7`; accent `#ff5c5c` / terracotta `#bd4531`, filled `primary` `#d13c3c`
+  (white text) at most once per view; teal `#14b8a6` / `#0f766e` (`sea`) for status;
+  Instrument Sans + JetBrains Mono; radii 6/10/14/20 (`rounded-sm/md/lg/xl`): controls
+  `rounded-md`, cards `CARD` (`rounded-lg`, `bg-card`, hover `CARD_HOVER`); glass
+  `.glass-chrome` (top bar) and `.glass-float` (popovers); `.line-grid` + `.hero-glow`
+  backgrounds; plain uppercase `.eyebrow` headings; segmented `Tabs`; `<Em>` is an
+  accent italic word. Sections are separated by whitespace, not borders. Write only the
+  standard `backdrop-filter` (Lightning CSS adds `-webkit-`; writing both drops the
+  standard one). No CDN fonts or scripts: `@fontsource` packages, and Pyodide is
+  self-hosted from the `pyodide` npm package. Ligatures stay off for code.
 - Pointer effects all run from one listener in `src/lib/pointer.ts`: mark an element
-  `data-spotlight` and give it `.spot-border` (edge ring), `.spot-fill` (wash) or
-  `.spot-grid` (for `gap-px` grids); wrap a button in `<Magnetic>`; add `data-reveal`
+  `data-spotlight` and give it `.spot-border` (edge ring) or `.spot-fill` (wash); wrap a button in `<Magnetic>`; add `data-reveal`
   to fade it in on scroll. They only switch on (`html.pointer-fx`) for a fine pointer
   without reduced motion, so the page must look complete without them. `data-reveal`
   and hover `translate` utilities clash on one element; put them on different ones.
@@ -69,7 +93,7 @@ Rules:
 
 ```sh
 cd web
-npm run typecheck && npm test && npm run build
+npm run typecheck && npm test && npm run build && npm run build:static
 ```
 
 `npm test` includes an integration suite that runs the real compiler (skipped only if

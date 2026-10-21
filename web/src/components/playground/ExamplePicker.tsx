@@ -82,7 +82,7 @@ export function ExamplePicker({
         <IconChevron className={cx("size-3.5 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="absolute top-full z-40 mt-2 origin-top-left max-md:inset-x-2 md:left-0 md:w-[26rem] animate-[pop_0.16s_var(--ease-out-soft)] overflow-hidden rounded-xl border border-line bg-elevated shadow-panel">
+        <div className="absolute top-full z-40 mt-2 origin-top-left max-md:inset-x-2 md:left-0 md:w-[26rem] animate-[pop_0.16s_var(--ease-out-soft)] overflow-hidden rounded-lg border border-line glass-float shadow-panel">
           <label className="flex items-center gap-2 border-b border-line px-3">
             <IconSearch className="text-muted" />
             <input

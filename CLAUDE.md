@@ -21,6 +21,8 @@ py2verilog compile <file.py> --top M -P NAME=VALUE --externs omit|stub|model
 python scripts/fpga_build.py --family ice40|ecp5|gowin|xilinx [examples...]   # vendor synthesis report
 cd web && npm ci && npm run dev            # browser playground (Node 22.18+), http://localhost:8765
 npm run typecheck && npm test && npm run build   # web UI checks (in web/)
+npm run build:static && npm run preview:static   # static site (compiler in Pyodide), :8812
+npm run deploy                             # Cloudflare (wrangler.jsonc); CI: deploy-web.yml
 ```
 
 Windows: Icarus/Verilator/Yosys come from MSYS2 in `C:\msys64\ucrt64\bin`; set
@@ -36,10 +38,13 @@ defines type rules and value semantics, used by both the frontend and `sim.py`.
 Guide for boards and peripherals: `docs/fpga-guide.md`.
 `viz/` draws the legalised IR: `netlist.py` (cells + nets) → `layout.py` → `svg.py` /
 `html.py` (offline viewer) / `export.py` (DOT, JSON); user guide `docs/visualization.md`.
-`web/` is the browser playground: TypeScript Node.js/Express server (`server/app.ts`,
-`server/python.ts`) that runs `server/bridge.py` (JSON stdin → py2verilog → JSON stdout)
+`web/` is the website and playground: TypeScript Node.js/Express server (`server/app.ts`,
+`server/python.ts`) that runs `server/bridge.py` (JSON stdin → `handle()` → JSON stdout)
 per request, React + Tailwind v4 UI in `src/`, API types in `shared/api.ts`; guide
-`docs/web-ui.md`.
+`docs/web-ui.md`. `vite build --mode static` makes the Cloudflare site: the same UI, with
+`bridge.handle` run in Pyodide in a Web Worker (`src/lib/compiler.worker.ts`,
+`shared/pyodide.ts`, `server/bundle.ts` → `compiler.json`). Its look is openclaw's design
+system (github.com/openclaw/openclaw, `ui/docs/design-system`).
 Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md`.
 
 ## Invariants (do not break)
@@ -63,6 +68,9 @@ Details: `docs/architecture.md`. User-facing subset: `docs/language-reference.md
   (`tests/test_viz.py` checks every example's pins are wired exactly once).
 - The Python package never depends on `web/`; the UI reaches the compiler only through
   `web/server/bridge.py`. Bridge fields and `web/shared/api.ts` change together.
+- The compiler must keep running under Pyodide (pure Python, stdlib only, no subprocess
+  outside `verify`): the Cloudflare site depends on it, and `web/test/static.test.ts`
+  checks every example compiles to the same Verilog there as in CPython.
 - Work on a branch (`feat/...`, `fix/...`, `docs/...`) and merge through a PR; never
   commit straight to `main`.
 

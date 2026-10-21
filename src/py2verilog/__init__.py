@@ -4,7 +4,7 @@ The hardware vocabulary (``UInt``, ``module``, ``Module``, ``comb``, ``seq``...)
 re-exported here so scripts can ``from py2verilog import *``.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .hdl import (
     AsyncReset,

@@ -1,4 +1,5 @@
-// Request and response shapes of the HTTP API, shared by the server and the UI.
+// Request and response shapes of the API, shared by the server, the UI and the in-browser
+// runtime (src/lib/browser.ts).
 // The compiler-side fields are produced by server/bridge.py.
 
 export interface Example {
@@ -9,10 +10,21 @@ export interface Example {
   category: string;
 }
 
+/** Where the compiler runs: a Python process behind the Node.js server, or Pyodide in the tab (static site). */
+export type Runtime = "server" | "browser";
+
+/** compiler.json on the static site: the Python sources and the examples (server/bundle.ts). */
+export interface CompilerBundle {
+  /** Python sources by path relative to the import root, e.g. `py2verilog/ir.py` and `bridge.py`. */
+  files: Record<string, string>;
+  examples: Example[];
+}
+
 export interface InfoResponse {
   version: string;
   iverilog: boolean;
   examples: Example[];
+  runtime: Runtime;
 }
 
 /** What Extern modules (vendor primitives) become in the Verilog. */

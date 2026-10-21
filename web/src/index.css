@@ -1,144 +1,194 @@
 @import "tailwindcss";
 
-/* Design tokens follow openclaw.ai: ink/paper neutrals, a coral accent and a sea-green
-   secondary. Dark is the default; [data-theme] overrides the system preference. */
+/* Design tokens are openclaw's design system (github.com/openclaw/openclaw,
+   ui/docs/design-system, MIT): dark-first charcoal, a signature red accent used with
+   restraint, teal for status, and a warm-paper light mode with a terracotta accent.
+   Dark is the default; [data-theme] overrides the system preference. */
 :root {
-  --bg-page: #101012;
-  --bg-surface: #19191c;
-  --bg-elevated: #202024;
-  --bg-recessed: #0b0b0d;
-  --text-primary: #ededed;
-  --text-secondary: #bcbcc4;
-  --text-muted: #9a9aa2;
-  --border-subtle: #9a9aa22e;
-  --border-strong: #ededed47;
-  --accent: #f5654a;
-  --accent-hover: #e05540;
-  --accent-deep: #b23a28;
-  --accent-soft: #f5654a24;
-  --accent-border: #f5654a66;
-  --sea: #4fc8ae;
-  --sea-deep: #2fa48d;
-  --sea-soft: #4fc8ae1f;
-  --on-accent: #101012;
-  --grid-dot: #ededed17;
-  --danger: #ff6b6b;
-  --danger-soft: #ff6b6b1f;
-  --tok-keyword: #f5654a;
-  --tok-type: #4fc8ae;
-  --tok-string: #e8c07d;
-  --tok-number: #c3a6ff;
-  --tok-comment: #6f6f78;
-  --tok-function: #ededed;
-  --tok-decorator: #f0a35e;
-  --shadow-lg: 0 24px 48px -12px #0000006b;
+  --bg-page: #0e1015;
+  --bg-surface: #13151b;
+  --bg-card: #161920;
+  --bg-elevated: #191c24;
+  --bg-hover: #1f2330;
+  --bg-recessed: #0b0d11;
+  --glass: rgba(14, 16, 21, 0.75);
+  --text-primary: #f4f4f5;
+  --text-secondary: #bcbcc0;
+  --text-muted: #8b8b94;
+  --border-subtle: #1e2028;
+  --border-strong: #2e3040;
+  --border-hover: #3e4050;
+  --accent: #ff5c5c;
+  --accent-hover: #ff7070;
+  --accent-soft: rgba(255, 92, 92, 0.1);
+  --accent-glow: rgba(255, 92, 92, 0.2);
+  --accent-border: rgba(255, 92, 92, 0.45);
+  --primary: #d13c3c;
+  --primary-hover: #c22e2e;
+  --on-primary: #ffffff;
+  --sea: #14b8a6;
+  --sea-deep: #0f9488;
+  --sea-soft: rgba(20, 184, 166, 0.1);
+  --ok: #22c55e;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.08);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --selection-bg: #005fcc;
+  --selection-fg: #ffffff;
+  --tok-keyword: #ff8a80;
+  --tok-type: #ffa657;
+  --tok-string: #a5d6ff;
+  --tok-number: #79c0ff;
+  --tok-comment: #8b8b94;
+  --tok-function: #d2a8ff;
+  --tok-decorator: #7ee787;
+  --elev-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --elev-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --elev-lg: 0 12px 32px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg-page: #f6f5f3;
-    --bg-surface: #eceae6;
+    --bg-page: #faf9f7;
+    --bg-surface: #f4f1ec;
+    --bg-card: #ffffff;
     --bg-elevated: #ffffff;
-    --bg-recessed: #e6e4df;
-    --text-primary: #17171a;
-    --text-secondary: #46464e;
-    --text-muted: #63636c;
-    --border-subtle: #17171a24;
-    --border-strong: #17171a52;
-    --accent: #d84a31;
-    --accent-hover: #c24028;
-    --accent-deep: #9c3222;
-    --accent-soft: #d84a311f;
-    --accent-border: #d84a316b;
-    --sea: #14806e;
-    --sea-deep: #0f6355;
-    --sea-soft: #14806e1a;
-    --on-accent: #ffffff;
-    --grid-dot: #17171a1f;
-    --danger: #c92a2a;
-    --danger-soft: #c92a2a14;
-    --tok-keyword: #c24028;
-    --tok-type: #0f6355;
-    --tok-string: #8a5a00;
-    --tok-number: #6741d9;
-    --tok-comment: #8a8a92;
-    --tok-function: #17171a;
-    --tok-decorator: #b4540a;
-    --shadow-lg: 0 24px 48px -12px #17171a33;
+    --bg-hover: #efebe4;
+    --bg-recessed: #f4f1ec;
+    --glass: rgba(250, 249, 247, 0.75);
+    --text-primary: #211e1a;
+    --text-secondary: #403c35;
+    --text-muted: #6e6960;
+    --border-subtle: #e8e4dc;
+    --border-strong: #d6d0c5;
+    --border-hover: #b4ac9e;
+    --accent: #bd4531;
+    --accent-hover: #a63b29;
+    --accent-soft: rgba(189, 69, 49, 0.08);
+    --accent-glow: rgba(189, 69, 49, 0.15);
+    --accent-border: rgba(189, 69, 49, 0.4);
+    --primary: #bd4531;
+    --primary-hover: #a63b29;
+    --on-primary: #ffffff;
+    --sea: #0f766e;
+    --sea-deep: #115e59;
+    --sea-soft: rgba(15, 118, 110, 0.08);
+    --ok: #166534;
+    --danger: #b91c1c;
+    --danger-soft: rgba(185, 28, 28, 0.08);
+    --grid-line: rgba(60, 42, 24, 0.05);
+    --selection-bg: #005fcc;
+    --selection-fg: #ffffff;
+    --tok-keyword: #cf222e;
+    --tok-type: #953800;
+    --tok-string: #0a3069;
+    --tok-number: #0550ae;
+    --tok-comment: #6e6960;
+    --tok-function: #8250df;
+    --tok-decorator: #116329;
+    --elev-sm: 0 1px 2px rgba(60, 42, 24, 0.05);
+    --elev-md: 0 4px 12px rgba(60, 42, 24, 0.07);
+    --elev-lg: 0 12px 28px rgba(60, 42, 24, 0.09);
     color-scheme: light;
   }
 }
 
 :root[data-theme="light"] {
-  --bg-page: #f6f5f3;
-  --bg-surface: #eceae6;
+  --bg-page: #faf9f7;
+  --bg-surface: #f4f1ec;
+  --bg-card: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-recessed: #e6e4df;
-  --text-primary: #17171a;
-  --text-secondary: #46464e;
-  --text-muted: #63636c;
-  --border-subtle: #17171a24;
-  --border-strong: #17171a52;
-  --accent: #d84a31;
-  --accent-hover: #c24028;
-  --accent-deep: #9c3222;
-  --accent-soft: #d84a311f;
-  --accent-border: #d84a316b;
-  --sea: #14806e;
-  --sea-deep: #0f6355;
-  --sea-soft: #14806e1a;
-  --on-accent: #ffffff;
-  --grid-dot: #17171a1f;
-  --danger: #c92a2a;
-  --danger-soft: #c92a2a14;
-  --tok-keyword: #c24028;
-  --tok-type: #0f6355;
-  --tok-string: #8a5a00;
-  --tok-number: #6741d9;
-  --tok-comment: #8a8a92;
-  --tok-function: #17171a;
-  --tok-decorator: #b4540a;
-  --shadow-lg: 0 24px 48px -12px #17171a33;
+  --bg-hover: #efebe4;
+  --bg-recessed: #f4f1ec;
+  --glass: rgba(250, 249, 247, 0.75);
+  --text-primary: #211e1a;
+  --text-secondary: #403c35;
+  --text-muted: #6e6960;
+  --border-subtle: #e8e4dc;
+  --border-strong: #d6d0c5;
+  --border-hover: #b4ac9e;
+  --accent: #bd4531;
+  --accent-hover: #a63b29;
+  --accent-soft: rgba(189, 69, 49, 0.08);
+  --accent-glow: rgba(189, 69, 49, 0.15);
+  --accent-border: rgba(189, 69, 49, 0.4);
+  --primary: #bd4531;
+  --primary-hover: #a63b29;
+  --on-primary: #ffffff;
+  --sea: #0f766e;
+  --sea-deep: #115e59;
+  --sea-soft: rgba(15, 118, 110, 0.08);
+  --ok: #166534;
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.08);
+  --grid-line: rgba(60, 42, 24, 0.05);
+  --selection-bg: #005fcc;
+  --selection-fg: #ffffff;
+  --tok-keyword: #cf222e;
+  --tok-type: #953800;
+  --tok-string: #0a3069;
+  --tok-number: #0550ae;
+  --tok-comment: #6e6960;
+  --tok-function: #8250df;
+  --tok-decorator: #116329;
+  --elev-sm: 0 1px 2px rgba(60, 42, 24, 0.05);
+  --elev-md: 0 4px 12px rgba(60, 42, 24, 0.07);
+  --elev-lg: 0 12px 28px rgba(60, 42, 24, 0.09);
   color-scheme: light;
 }
 
 @theme inline {
   --color-page: var(--bg-page);
   --color-surface: var(--bg-surface);
+  --color-card: var(--bg-card);
   --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
   --color-recessed: var(--bg-recessed);
+  --color-glass: var(--glass);
   --color-fg: var(--text-primary);
   --color-fg-2: var(--text-secondary);
   --color-muted: var(--text-muted);
   --color-line: var(--border-subtle);
   --color-line-strong: var(--border-strong);
+  --color-line-hover: var(--border-hover);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-glow: var(--accent-glow);
   --color-accent-line: var(--accent-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
   --color-sea: var(--sea);
   --color-sea-deep: var(--sea-deep);
   --color-sea-soft: var(--sea-soft);
-  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --shadow-panel: var(--shadow-lg);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-panel: var(--elev-lg);
 }
 
 @theme {
   /* Self-hosted through @fontsource (see main.tsx); the rest is only a loading fallback. */
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
-  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
-  --animate-fade-up: fade-up 0.7s var(--ease-out-soft) both;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  /* openclaw's radius scale: controls 10px, cards 14px, large surfaces 20px. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  /* openclaw's motion: 100/180/300 ms; ease-out for enter and expand. */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-fade-up: fade-up 0.6s var(--ease-out-soft) both;
 
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
@@ -157,15 +207,16 @@
     background: var(--bg-page);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    /* Inter's single-storey a and open digits read better at UI sizes. */
-    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   h1,
   h2,
   h3 {
-    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
   }
   code,
   kbd,
@@ -177,11 +228,15 @@
     font-feature-settings: "liga" 0, "calt" 0;
   }
   ::selection {
-    background: var(--accent-soft);
+    background: var(--selection-bg);
+    color: var(--selection-fg);
   }
+  /* openclaw's focus ring: a gap in the page colour, then the accent. */
   :focus-visible {
-    outline: 2px solid var(--sea);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--bg-page),
+      0 0 0 4px color-mix(in srgb, var(--accent) 80%, transparent);
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -197,22 +252,49 @@
 }
 
 @layer components {
-  /* The dotted grid behind the hero, faded out towards the bottom. */
-  .dot-grid {
-    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.5px);
-    background-size: 26px 26px;
-    mask-image: linear-gradient(#000, transparent 90%);
+  /* openclaw's faint line grid (--grid-line) behind the hero, faded out towards the bottom. */
+  .line-grid {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 40%, transparent 100%);
+  }
+  /* The red glow the hero rises out of (openclaw's --accent-glow). */
+  .hero-glow {
+    background: radial-gradient(ellipse 60% 55% at 50% 0%, var(--accent-glow), transparent 70%);
+  }
+  /* Glass, openclaw's two tiers: chrome (top bar) and floating surfaces (popovers).
+     Only the standard backdrop-filter: Lightning CSS adds the -webkit- copy for Safari
+     (writing both makes it keep only the prefixed one, which Chrome ignores).
+     Without backdrop-filter the surface is simply more opaque. */
+  .glass-chrome {
+    background: color-mix(in srgb, var(--bg-page) 92%, transparent);
+  }
+  .glass-float {
+    background: var(--bg-elevated);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .glass-chrome {
+      background: color-mix(in srgb, var(--bg-page) 82%, transparent);
+      backdrop-filter: blur(12px) saturate(1.6);
+    }
+    .glass-float {
+      background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+      backdrop-filter: blur(8px) saturate(1.6);
+    }
   }
   .fade-y {
     mask-image: linear-gradient(transparent 0%, #000 22% 72%, transparent 98%);
   }
+  /* openclaw's section heading: plain uppercase text, outside any surface. */
   .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--text-muted);
   }
   .tok-keyword { color: var(--tok-keyword); }
   .tok-type { color: var(--tok-type); }
@@ -240,7 +322,7 @@
     z-index: 3;
     padding: 1px;
     border-radius: inherit;
-    background: radial-gradient(240px circle at var(--sx, -999px) var(--sy, -999px), var(--accent), transparent 70%);
+    background: radial-gradient(240px circle at var(--sx, -999px) var(--sy, -999px), var(--accent-border), transparent 70%);
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
@@ -264,28 +346,24 @@
     opacity: 0;
     transition: opacity 0.4s var(--ease-out-soft);
   }
-  /* For a grid drawn with gap-px over a line-coloured background: the gaps light up. */
-  .spot-grid {
-    background-color: var(--border-subtle);
-  }
-  .pointer-fx .spot-grid {
-    background-image: radial-gradient(280px circle at var(--sx, -999px) var(--sy, -999px), var(--accent-border), transparent 70%);
-  }
   .pointer-fx .spot-border::before,
   .pointer-fx .spot-fill::after {
     opacity: 1;
   }
 
-  /* Accent dots revealed around the pointer, over .dot-grid. */
-  .dot-grid-lit {
-    background-image: radial-gradient(var(--accent) 1.1px, transparent 1.6px);
-    background-size: 26px 26px;
+  /* Accent grid lines revealed around the pointer, over .line-grid. */
+  .line-grid-lit {
+    background-image:
+      linear-gradient(var(--accent-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--accent-border) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: center top;
     mask-image: radial-gradient(180px circle at var(--sx, -999px) var(--sy, -999px), #000, transparent 75%);
     opacity: 0;
     transition: opacity 0.5s var(--ease-out-soft);
   }
-  .pointer-fx .dot-grid-lit {
-    opacity: 0.55;
+  .pointer-fx .line-grid-lit {
+    opacity: 0.6;
   }
 
   /* The ambient glow that trails the pointer across the page background. */
@@ -330,19 +408,6 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
 
-  /* The signal travelling along the pipeline track. */
-  .signal {
-    background: linear-gradient(90deg, transparent, var(--accent), var(--sea), transparent);
-    animation: signal 3.6s var(--ease-out-soft) infinite;
-  }
-  @keyframes signal {
-    from {
-      translate: -100% 0;
-    }
-    to {
-      translate: 500% 0;
-    }
-  }
 }
 
 /* Popovers (example picker, options) open with a short scale-in. */

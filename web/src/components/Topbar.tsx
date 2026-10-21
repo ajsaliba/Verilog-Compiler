@@ -15,7 +15,7 @@ export const NAV = [
 export function Logo({ className }: { className?: string }) {
   return (
     <a href="#top" className={cx("flex items-center gap-2.5 font-semibold tracking-tight", className)}>
-      <img src="/favicon.svg" alt="" className="size-7 drop-shadow-[0_0_12px_var(--accent-soft)]" />
+      <img src="/favicon.svg" alt="" className="size-7 drop-shadow-[0_0_12px_var(--accent-glow)]" />
       <span>
         py2<span className="text-accent">verilog</span>
       </span>
@@ -94,8 +94,8 @@ export function Topbar({ version }: { version?: string }) {
   return (
     <header
       className={cx(
-        "sticky top-0 z-40 border-b backdrop-blur-md transition-colors",
-        scrolled || open ? "border-line bg-page/85" : "border-transparent bg-page/40",
+        "glass-chrome sticky top-0 z-40 border-b transition-colors duration-200",
+        scrolled || open ? "border-line" : "border-transparent",
       )}
     >
       <nav className={cx(CONTAINER, "flex h-16 items-center gap-6")} aria-label="Main">
@@ -107,7 +107,7 @@ export function Topbar({ version }: { version?: string }) {
               target="_blank"
               rel="noreferrer"
               title="Changelog"
-              className="hidden rounded-full border border-line px-2 py-0.5 font-mono text-[0.68rem] text-muted transition-colors hover:border-line-strong hover:text-fg xl:inline-block"
+              className="hidden rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[0.68rem] text-muted transition-colors hover:border-line-strong hover:text-fg xl:inline-block"
             >
               v{version}
             </a>
@@ -117,7 +117,7 @@ export function Topbar({ version }: { version?: string }) {
           <span
             aria-hidden
             className={cx(
-              "absolute inset-y-0 my-auto h-9 rounded-md bg-surface transition-[left,width,opacity] duration-300 ease-out-soft",
+              "absolute inset-y-0 my-auto h-8 rounded-md bg-hover transition-[left,width,opacity] duration-200 ease-out-soft",
               pill.on ? "opacity-100" : "opacity-0",
             )}
             style={{ left: pill.left, width: pill.width }}
@@ -130,7 +130,7 @@ export function Topbar({ version }: { version?: string }) {
                   href={item.href}
                   aria-current={current ? "true" : undefined}
                   {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                  className={cx("relative block rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors hover:text-fg", current ? "text-fg" : "text-muted")}
+                  className={cx("relative block rounded-md px-3 py-2 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-100 hover:text-fg", current ? "text-fg" : "text-muted")}
                 >
                   {item.label}
                   {item.external && <IconExternal className="ml-1 inline size-3 -translate-y-px opacity-60" />}
@@ -147,14 +147,14 @@ export function Topbar({ version }: { version?: string }) {
           })}
         </ul>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository" className="rounded-md p-2.5 text-muted transition-colors hover:bg-surface hover:text-fg">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository" className="rounded-md p-2.5 text-muted transition-colors hover:bg-hover hover:text-fg">
             <IconGithub />
           </a>
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            className="cursor-pointer rounded-md p-2.5 text-muted transition-colors hover:bg-surface hover:text-fg"
+            className="cursor-pointer rounded-md p-2.5 text-muted transition-colors hover:bg-hover hover:text-fg"
           >
             {theme === "dark" ? <IconSun /> : <IconMoon />}
           </button>
@@ -166,7 +166,7 @@ export function Topbar({ version }: { version?: string }) {
             onClick={() => setOpen((o) => !o)}
             aria-label="Menu"
             aria-expanded={open}
-            className="cursor-pointer rounded-md p-2.5 text-muted hover:bg-surface hover:text-fg lg:hidden"
+            className="cursor-pointer rounded-md p-2.5 text-muted hover:bg-hover hover:text-fg lg:hidden"
           >
             {open ? <IconClose /> : <IconMenu />}
           </button>
@@ -180,7 +180,7 @@ export function Topbar({ version }: { version?: string }) {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                className="block rounded-md px-3 py-2.5 text-sm text-fg-2 hover:bg-surface hover:text-fg"
+                className="block rounded-md px-3 py-2.5 text-sm font-medium text-fg-2 hover:bg-hover hover:text-fg"
               >
                 {item.label}
               </a>

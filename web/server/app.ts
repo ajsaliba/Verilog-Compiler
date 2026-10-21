@@ -1,49 +1,15 @@
 // The Express application: a JSON API over the compiler bridge, plus the built UI.
 
-import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import express, { type ErrorRequestHandler, type RequestHandler } from "express";
-import type { Example, InfoResponse } from "../shared/api.ts";
-import { type Bridge, BridgeError, REPO_ROOT, callBridge } from "./python.ts";
+import type { InfoResponse } from "../shared/api.ts";
+import { loadExamples } from "./examples.ts";
+import { type Bridge, BridgeError, callBridge } from "./python.ts";
+
+export { CATEGORIES, loadExamples } from "./examples.ts";
 
 const MAX_SOURCE = 512 * 1024;
 const MAX_PARALLEL = 4;
-
-/** Picker groups; examples not listed here are "Basics". */
-export const CATEGORIES: Record<string, string> = {
-  vga: "Displays",
-  vga_text: "Displays",
-  hdmi: "Displays",
-  lcd_hd44780: "Displays",
-  tft_st7789: "Displays",
-  seven_segment: "Displays",
-  uart: "Communication",
-  i2c_temperature: "Communication",
-  ir_nec: "Communication",
-  ps2_keyboard: "Communication",
-  debounce: "Input & output",
-  rotary_encoder: "Input & output",
-  keypad: "Input & output",
-  pwm: "Input & output",
-  ws2812: "Input & output",
-  buzzer: "Input & output",
-};
-
-/** Every script in examples/ with the first paragraph of its docstring. */
-export async function loadExamples(dir = path.join(REPO_ROOT, "examples")): Promise<Example[]> {
-  if (!existsSync(dir)) return [];
-  const files = (await readdir(dir)).filter((n) => n.endsWith(".py")).sort();
-  return Promise.all(
-    files.map(async (file) => {
-      const source = (await readFile(path.join(dir, file), "utf8")).replace(/^﻿/, "");
-      const doc = /^\s*(?:"""|''')([\s\S]*?)(?:"""|''')/.exec(source)?.[1] ?? "";
-      const name = file.slice(0, -3);
-      const description = doc.split(/\n\s*\n/)[0].trim().replace(/\s*\n\s*/g, " ");
-      return { name, description, source, category: CATEGORIES[name] ?? "Basics" };
-    }),
-  );
-}
 
 /** Limits how many compiler processes run at once; the rest wait their turn. */
 export function limiter(max: number) {
@@ -79,7 +45,7 @@ export function createApp({ staticDir, bridge = callBridge }: AppOptions = {}) {
     toolInfo ??= run(() => bridge({ action: "info" }));
     try {
       const [tools, examples] = await Promise.all([toolInfo, loadExamples()]);
-      res.json({ ...(tools as Omit<InfoResponse, "examples">), examples } satisfies InfoResponse);
+      res.json({ ...(tools as Pick<InfoResponse, "version" | "iverilog">), examples, runtime: "server" } satisfies InfoResponse);
     } catch (e) {
       toolInfo = undefined; // retry on the next request, e.g. once Python is installed
       throw e;
