@@ -87,6 +87,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ### Fixed
 
+- CI: the **FPGA builds** workflow routes iCE40 on an HX8K CT256 (`register_file`'s 59
+  pins overflowed the UP5K SG48) and builds `hdmi` from its portable `Hdmi` core on
+  iCE40, ECP5 and Gowin, where nextpnr has no Xilinx `BUFG` / `MMCME2_BASE`. **Sync
+  labels** can check out the private repository (`contents: read`), and the welcome
+  job uses `actions/first-interaction@v3`'s renamed inputs (`repo_token`,
+  `issue_message`, `pr_message`).
 - Every SystemVerilog keyword is now escaped (signals named `inside`, `logic`, `type`...
   broke Verilator and SystemVerilog-mode tools); renaming a port produces a warning.
 
