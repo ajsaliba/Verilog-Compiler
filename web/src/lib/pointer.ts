@@ -1,6 +1,6 @@
 // Pointer-driven effects, all fed by one rAF-throttled listener:
 //   [data-spotlight]  gets --sx/--sy: the pointer position relative to the element, for the
-//                     .spot-border / .spot-fill / .spot-grid glows in index.css;
+//                     .spot-border / .spot-fill glows in index.css;
 //   [data-magnetic]   leans towards the pointer while it is close;
 //   #cursor-glow      eases after the pointer across the page background.
 // Only for a mouse (hover + fine pointer) and only without prefers-reduced-motion; touch

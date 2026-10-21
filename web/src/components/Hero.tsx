@@ -47,38 +47,44 @@ function AsciiChip() {
 
 export function Hero() {
   return (
-    <section data-spotlight className="relative overflow-hidden border-b border-line text-center">
-      <div className="dot-grid pointer-events-none absolute inset-0" />
-      <div className="dot-grid-lit pointer-events-none absolute inset-0" />
+    <section data-spotlight className="relative overflow-hidden text-center">
+      <div className="hero-glow pointer-events-none absolute inset-0" />
+      <div className="line-grid pointer-events-none absolute inset-0" />
+      <div className="line-grid-lit pointer-events-none absolute inset-0" />
       <div className="relative z-10">
         <AsciiChip />
         <div className={cx(CONTAINER, "relative mt-2 flex flex-col items-center pb-16 sm:-mt-2 sm:pb-20")}>
-          <p className="eyebrow animate-fade-up text-balance">Open source · Runs on your machine · Free forever</p>
-          <h1 className="mt-5 mb-6 max-w-4xl animate-fade-up text-[2.4rem] leading-[1.08] font-semibold tracking-[-0.03em] text-balance [animation-delay:80ms] sm:text-6xl">
+          <p className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-1 text-xs font-medium text-fg-2 text-balance shadow-sm">
+            <span className="size-1.5 shrink-0 rounded-full bg-sea" />
+            Open source · Runs on your machine · Free forever
+          </p>
+          <h1 className="mt-6 mb-6 max-w-4xl animate-fade-up text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.035em] text-balance [animation-delay:80ms] sm:text-[4rem]">
             Python that <Em>really</Em> becomes hardware.
           </h1>
-          <p className="max-w-[620px] animate-fade-up text-base leading-[1.8] text-muted text-pretty [animation-delay:160ms]">
+          <p className="max-w-[620px] animate-fade-up text-base leading-[1.75] text-fg-2 text-pretty [animation-delay:160ms]">
             Write a circuit the way you write a script, and get chip-ready Verilog back.
             <br className="max-sm:hidden" /> Light up LEDs, drive a screen or read a remote on a real FPGA board.
             <br className="max-sm:hidden" /> Learn hardware with it, or build your next project on it.
           </p>
-          <p className="mt-[0.9rem] max-w-[620px] animate-fade-up text-[0.95rem] leading-[1.7] text-muted italic [animation-delay:200ms]">
+          <p className="mt-[0.9rem] max-w-[620px] animate-fade-up text-[0.95rem] leading-[1.7] text-muted [animation-delay:200ms]">
             No account. No subscription. No vendor lock-in.
             <br />
-            <span className="font-mono text-[0.78rem] tracking-[0.04em] text-accent not-italic">
+            <span className="font-mono text-[0.78rem] tracking-[0.02em] text-fg-2">
               Your code. Your board. Your tools. Your hardware.
             </span>
           </p>
           <div className="mt-9 flex animate-fade-up flex-wrap items-center justify-center gap-3 [animation-delay:240ms]">
             <Magnetic>
-              <LinkButton variant="primary" href="#quickstart" className="group shadow-[0_8px_30px_-8px_var(--accent-border)]">
+              <LinkButton variant="primary" size="lg" href="#quickstart" className="group">
                 Get started <IconArrow className="transition-transform duration-300 group-hover:translate-x-0.5" />
               </LinkButton>
             </Magnetic>
-            <LinkButton href={DOCS.readme} target="_blank" rel="noreferrer">
+            <LinkButton size="lg" href="#playground">
+              Try it in your browser
+            </LinkButton>
+            <LinkButton size="lg" variant="quiet" href={DOCS.readme} target="_blank" rel="noreferrer">
               Read the docs
             </LinkButton>
-            <LinkButton href="#about">Who is behind py2verilog</LinkButton>
           </div>
         </div>
       </div>

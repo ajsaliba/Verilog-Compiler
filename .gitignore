@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Static site for Cloudflare (npm run build:static) and Wrangler state
+web/dist-static/
+web/.wrangler/

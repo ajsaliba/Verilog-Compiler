@@ -221,20 +221,32 @@ ACTIONS = {
 }
 
 
-def main() -> int:
+def handle(body: object) -> tuple[int, dict[str, Any]]:
+    """Answer one request: ``(0, response)``, or ``(2, {"error": ...})`` if it is malformed.
+
+    The static site calls this directly in the browser (Pyodide); ``main`` wraps it
+    in stdin/stdout for the Node.js server.
+    """
     try:
-        body = json.loads(sys.stdin.buffer.read() or b"{}")
         if not isinstance(body, dict):
             raise BadRequest("the request must be a JSON object")
         action = ACTIONS.get(body.get("action", ""))
         if action is None:
             raise BadRequest(f"unknown action {body.get('action')!r}")
-        response = action(body)
-    except (json.JSONDecodeError, UnicodeDecodeError, BadRequest) as exc:
+        return 0, action(body)
+    except BadRequest as exc:
+        return 2, {"error": str(exc)}
+
+
+def main() -> int:
+    try:
+        body = json.loads(sys.stdin.buffer.read() or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         sys.stdout.write(json.dumps({"error": str(exc)}))
         return 2
+    status, response = handle(body)
     sys.stdout.write(json.dumps(response))
-    return 0
+    return status
 
 
 if __name__ == "__main__":

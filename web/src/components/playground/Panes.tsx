@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { PIN_FORMATS, type CompileSuccess, type ModuleSummary, type PinFormat, type PinsResponse, type Port, type VerifyResponse } from "../../../shared/api.ts";
+import { PIN_FORMATS, type CompileSuccess, type ModuleSummary, type PinFormat, type PinsResponse, type Port, type Runtime, type VerifyResponse } from "../../../shared/api.ts";
 import { highlightVerilog } from "../../lib/highlight.ts";
 import { Badge, Button, CodeView, CopyButton, IconDownload, IconPin, IconPlay, IconShield, Spinner, Tabs, cx } from "../ui.tsx";
 
@@ -60,7 +60,7 @@ function PortRow({ port, dir }: { port: Port; dir: "in" | "out" | "io" }) {
 function ModuleCard({ m, onGoto }: { m: ModuleSummary; onGoto: (line: number) => void }) {
   const bits = (ports: Port[]) => ports.reduce((n, p) => n + (p.width ?? 0), 0);
   return (
-    <article className="rounded-xl border border-line bg-page p-5 transition-colors hover:border-line-strong">
+    <article className="rounded-lg border border-line bg-card p-5 transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-sm">
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="font-mono text-[15px] font-semibold">{m.name}</h3>
         {m.top && <Badge tone="accent">top</Badge>}
@@ -126,12 +126,14 @@ export function ModulesPane({ result, onGoto }: { result: CompileSuccess; onGoto
 
 export function VerifyPane({
   available,
+  runtime,
   running,
   result,
   error,
   onRun,
 }: {
   available: boolean | undefined;
+  runtime: Runtime | undefined;
   running: boolean;
   result: VerifyResponse | null;
   error?: string;
@@ -154,7 +156,13 @@ export function VerifyPane({
           </p>
         </div>
       </div>
-      {available === false ? (
+      {available === false && runtime === "browser" ? (
+        <div className="mt-5 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-muted">
+          Icarus Verilog is a native program, so Verify cannot run in the browser. Install py2verilog and run{" "}
+          <code className="font-mono text-fg-2">py2verilog verify design.py</code>, or run this playground on your own machine (
+          <code className="font-mono text-fg-2">cd web && npm start</code>).
+        </div>
+      ) : available === false ? (
         <div className="mt-5 rounded-lg border border-line bg-surface p-4 text-sm leading-6 text-muted">
           Icarus Verilog was not found on the server. Install it (<code className="font-mono text-fg-2">apt install iverilog</code>,{" "}
           <code className="font-mono text-fg-2">brew install icarus-verilog</code> or MSYS2) or set{" "}

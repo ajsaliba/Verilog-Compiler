@@ -122,7 +122,7 @@ The full guide (what each symbol means, viewer controls, the layout algorithm) i
 
 ## The browser playground
 
-`web/` is a playground for the compiler in the style of [openclaw.ai](https://openclaw.ai/):
+`web/` is a playground for the compiler styled with [openclaw](https://github.com/openclaw/openclaw)'s design system:
 edit Python and watch the Verilog, the schematic and a per-module summary update as you
 type, jump to compile errors, and run the Icarus check from the page. The server is
 Node.js + Express in TypeScript and drives the compiler through a small Python bridge;
@@ -134,7 +134,10 @@ cd web && npm ci && npm run build && npm start     # http://localhost:8765 (Node
 
 ![The playground](docs/images/web-ui.png)
 
-See [docs/web-ui.md](docs/web-ui.md) for the options, the HTTP API and how it is built.
+The same site also builds as a static site for Cloudflare (`npm run build:static`, then
+`npm run deploy`), where the compiler runs in the visitor's browser on Pyodide, with no
+server. See [docs/web-ui.md](docs/web-ui.md) for the options, the HTTP API, the
+in-browser compiler and the Cloudflare setup.
 
 ## How Python maps to hardware
 

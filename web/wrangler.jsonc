@@ -1,0 +1,19 @@
+// Cloudflare deployment of the site: a Worker with static assets only, so there is no
+// server code to run (or pay for). `npm run build:static` writes dist-static/: the UI,
+// Pyodide and the compiler bundle; the compiler runs in the visitor's browser.
+// Deploy: `npm run deploy` locally, or .github/workflows/deploy-web.yml from main.
+// Guide: docs/web-ui.md#deploy-to-cloudflare.
+{
+  "$schema": "https://unpkg.com/wrangler@4.148.0/config-schema.json",
+  "name": "py2verilog",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist-static",
+    // Hash links (#playground, #example=vga) need only index.html; unknown paths get it too.
+    "not_found_handling": "single-page-application"
+  },
+  // https://py2verilog.<your-subdomain>.workers.dev; add "routes" for a custom domain.
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

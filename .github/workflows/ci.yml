@@ -92,9 +92,11 @@ jobs:
       - run: pip install -e ..
       - run: npm ci
       - run: npm run typecheck
-      - name: Server tests (real compiler through the Python bridge)
+      - name: Tests (real compiler through the Python bridge, and in Pyodide)
         run: npm test
       - run: npm run build
+      - name: Static site for Cloudflare
+        run: npm run build:static
 
   golden:
     name: Golden files are up to date
