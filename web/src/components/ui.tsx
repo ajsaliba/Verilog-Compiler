@@ -42,7 +42,7 @@ export function Magnetic({ children }: { children: ReactNode }) {
 }
 
 /** The one column every part of the page lines up to: header, hero, sections, footer. */
-export const CONTAINER = "mx-auto w-full max-w-[1060px] px-5 md:border-x md:border-transparent md:px-10";
+export const CONTAINER = "mx-auto w-full max-w-[1060px] px-5 md:px-10";
 
 /** openclaw's section header: a mono eyebrow title on the left, a quiet link on the right. */
 export function SectionHeader({ title, link, href }: { title: ReactNode; link?: string; href?: string }) {

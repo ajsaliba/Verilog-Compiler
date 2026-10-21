@@ -23,9 +23,9 @@ import {
 } from "./ui.tsx";
 import { DOCS, INSTALL, REPO_URL } from "../lib/links.ts";
 
-/** openclaw's rail: one centred column with hairline sides, sections split by hairlines. */
+/** One centred column; sections are split by hairlines that span exactly the content width. */
 export function Rail({ children }: { children: ReactNode }) {
-  return <div className={cx(CONTAINER, "md:border-line!")}>{children}</div>;
+  return <div className={CONTAINER}>{children}</div>;
 }
 
 const Section = ({ id, children, className }: { id?: string; children: ReactNode; className?: string }) => (

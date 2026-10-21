@@ -41,7 +41,7 @@ Rules:
 - Compile errors are data (`{ok: false, error}`), not HTTP errors. HTTP 400 is only for a
   malformed request (bridge exits 2).
 - Content stays brief and non-technical, laid out like openclaw.ai (eyebrow `SectionHeader`
-  with a right-hand link, 1px grids, a `Rail` column with hairline sides). Header, hero,
+  with a right-hand link, 1px grids, one `Rail` column). Header, hero,
   every section (the playground included) and footer use `CONTAINER` from `ui.tsx`, so their
   edges line up at every width; do not give a section its own max width. Technical detail
   belongs in the repository; link to it from `DOCS` in `lib/links.ts` instead of adding

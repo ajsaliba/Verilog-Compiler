@@ -12,7 +12,7 @@ so the page never loads anything from a CDN.
 The landing page is a short, non-technical home page that follows openclaw.ai's layout
 and leaves the technical side to the GitHub repository. It has a hero (eyebrow, headline,
 three lines of copy, an ownership line, *Get started*, *Read the docs*, *Who is behind
-py2verilog*), then a centred column with hairline sides holding Quick Start (a tabbed
+py2verilog*), then one centred column, aligned with the header and footer, holding Quick Start (a tabbed
 install block), the playground, What It Does (six cards), Works With Everything (boards,
 FPGA families and tools), Examples (four cards that open in the playground), a five-cell
 link grid (support, documentation, GitHub, contributing, changelog), Who is behind
