@@ -7,8 +7,26 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-21
+
+FPGA-ready designs (ROM tables, parameters, vendor primitives, several clock domains,
+inout pads and board pin files, with sixteen tested peripherals), schematics of the
+compiled circuit, and a website with a playground that now runs the whole compiler in
+your browser and deploys to Cloudflare.
+
 ### Added
 
+- **The website runs on Cloudflare, with the compiler in your browser**:
+  `npm run build:static` builds the site as static files in which the playground
+  compiles on [Pyodide](https://pyodide.org/) (Python on WebAssembly) inside a Web
+  Worker: no server, and scripts never leave the browser. Compile, schematics, module
+  summaries, pins and IR all work; Verify, which needs the native Icarus Verilog, points
+  to running it locally. `web/wrangler.jsonc` deploys it as a Cloudflare Worker with
+  static assets (`npm run deploy`), and the **Deploy site** workflow publishes `main` to
+  production and uploads a preview for every pull request once the
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are set
+  ([docs/web-ui.md](docs/web-ui.md#deploy-to-cloudflare)). A new test checks that every
+  example compiles to exactly the same Verilog in Pyodide as in CPython.
 - **FPGA peripherals**: sixteen verified example designs with Basys 3 pins and
   protocol-level tests - VGA 640x480, VGA text mode, HDMI/DVI (TMDS), HD44780
   character LCD, ST7789 SPI TFT, 7-segment display, NEC infrared remote (receiver and
@@ -85,6 +103,17 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
   at a time, Compile jumps to the output, and compile errors show as a banner in the
   editor; checked at 360-430 px with no horizontal scrolling.
 
+### Changed
+
+- **New look for the website**, taken from the design system in openclaw's GitHub
+  repository (`openclaw/openclaw`, `ui/docs/design-system`): a dark-first charcoal base
+  with a signature red used only for primary actions, teal status colours, a warm-paper
+  light theme with a terracotta accent, Instrument Sans and JetBrains Mono, rounded
+  cards instead of hairline grids, glass top bar and menus, segmented tabs, its syntax
+  colours and its motion timings. The hero gains a *Try it in your browser* button.
+- `web/server/bridge.py` exposes `handle(request)` so the same code answers the Node.js
+  server and the in-browser worker; `GET /api/info` reports `runtime`.
+
 ### Fixed
 
 - CI: the **FPGA builds** workflow routes iCE40 on an HX8K CT256 (`register_file`'s 59
@@ -153,5 +182,6 @@ Python subset to synthesizable Verilog-2005.
 - Compile-time globals instead of Verilog `parameter`s.
 - One clock domain per module; resets are active-high.
 
-[Unreleased]: https://github.com/ajsaliba/Verilog-Compiler/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ajsaliba/Verilog-Compiler/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ajsaliba/Verilog-Compiler/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ajsaliba/Verilog-Compiler/releases/tag/v0.1.0

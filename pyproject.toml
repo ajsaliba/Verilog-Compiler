@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py2verilog"
-version = "0.1.0"
+version = "0.2.0"
 description = "A compiler that maps the logic and entities of a Python script onto synthesizable Verilog."
 readme = "README.md"
 license = "MIT"
