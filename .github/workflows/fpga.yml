@@ -43,7 +43,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e .
-      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - uses: YosysHQ/setup-oss-cad-suite@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Toolchain versions
