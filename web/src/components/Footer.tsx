@@ -64,7 +64,16 @@ export function Footer({ version }: { version?: string }) {
       </div>
       <div className="border-t border-line">
         <div className={cx(CONTAINER, "flex flex-wrap items-center justify-between gap-2 py-5 font-mono text-xs text-muted")}>
-          <span>Open-source Python-to-hardware compiler. © 2026 Antonios Saliba</span>
+          <span>
+            © {new Date().getFullYear()} py2verilog · Built by{" "}
+            <a href="#about" className="text-fg-2 transition-colors hover:text-fg">
+              Antonios Saliba
+            </a>{" "}
+            ·{" "}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-fg-2 transition-colors hover:text-fg">
+              github.com/ajsaliba/Verilog-Compiler
+            </a>
+          </span>
           <span className="flex items-center gap-4">
             {version && <span>v{version}</span>}
             <a href="#top" className="inline-flex items-center gap-1 hover:text-fg">
