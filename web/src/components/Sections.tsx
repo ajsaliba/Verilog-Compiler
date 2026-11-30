@@ -1,5 +1,10 @@
 import { type ReactNode, useState } from "react";
 import {
+  BrandGithub,
+  BrandLeetcode,
+  BrandLinkedin,
+  BrandLinktree,
+  BrandYoutube,
   CARD,
   CARD_HOVER,
   CONTAINER,
@@ -10,19 +15,14 @@ import {
   IconBranch,
   IconBug,
   IconChip,
-  IconCode,
   IconEye,
   IconFeather,
   IconFile,
   IconGithub,
   IconGlobe,
-  IconLinkedin,
-  IconLinktree,
-  IconMail,
   IconMonitor,
   IconPlay,
   IconShield,
-  IconYoutube,
   LinkButton,
   Magnetic,
   SectionHeader,
@@ -308,85 +308,75 @@ export function Links() {
 
 /* --- Who is behind it ----------------------------------------------------------- */
 
+/** The author card follows the SILIQON site's "Built by" section (same details, same layout). */
 const AUTHOR = {
   name: "Antonios Saliba",
-  role: "Computer Engineering student at LAU and software developer",
+  role: "Software engineer · creator of py2verilog",
   photo: "/antonios-saliba.webp",
+  socials: [
+    { icon: BrandGithub, label: "GitHub", handle: "ajsaliba", url: "https://github.com/ajsaliba" },
+    { icon: BrandLinkedin, label: "LinkedIn", handle: "Antonios Saliba", url: "https://www.linkedin.com/in/antonios-saliba-070a19299/" },
+    { icon: BrandYoutube, label: "YouTube", handle: "@antoniosjsaliba", url: "https://www.youtube.com/@antoniosjsaliba" },
+    { icon: BrandLeetcode, label: "LeetCode", handle: "AntoniosSaliba", url: "https://leetcode.com/u/AntoniosSaliba/" },
+    { icon: BrandLinktree, label: "Linktree", handle: "antoniossaliba", url: "https://linktr.ee/antoniossaliba" },
+    { icon: IconGlobe, label: "Website", handle: "Portfolio", url: "https://personal-website.ajsaliba.workers.dev" },
+  ],
 };
 
-const SOCIALS = [
-  { icon: IconGithub, label: "GitHub", href: "https://github.com/ajsaliba" },
-  { icon: IconLinkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/antonios-saliba-070a19299/" },
-  { icon: IconYoutube, label: "YouTube", href: "https://www.youtube.com/@antoniosjsaliba" },
-  { icon: IconCode, label: "LeetCode", href: "https://leetcode.com/u/AntoniosSaliba/" },
-  { icon: IconCode, label: "LeetCode (2)", href: "https://leetcode.com/u/antoniosaliba/" },
-  { icon: IconLinktree, label: "Linktree", href: "https://linktr.ee/antoniossaliba" },
-  { icon: IconGlobe, label: "Website", href: "https://personal-website.ajsaliba.workers.dev" },
-  { icon: IconMail, label: "Email", href: "mailto:antoniosjsaliba@gmail.com" },
-];
-
-function AuthorCard() {
-  return (
-    <figure data-spotlight className={cx(CARD, "spot-border overflow-hidden shadow-sm")}>
-      <img
-        src={AUTHOR.photo}
-        alt={`Portrait of ${AUTHOR.name}`}
-        width={920}
-        height={1150}
-        loading="lazy"
-        decoding="async"
-        className="aspect-[4/5] w-full object-cover max-md:aspect-square"
-      />
-      <figcaption className="p-[18px]">
-        <p className="text-[11px] font-semibold tracking-[0.06em] text-sea uppercase">Built by</p>
-        <p className="mt-1 text-lg font-semibold tracking-[-0.02em]">{AUTHOR.name}</p>
-        <p className="mt-1 text-[13px] leading-[1.6] text-muted">{AUTHOR.role}</p>
-        <ul aria-label={`${AUTHOR.name} online`} className="mt-4 flex flex-wrap gap-1.5">
-          {SOCIALS.map(({ icon: Icon, label, href }) => (
-            <li key={href}>
-              <a
-                href={href}
-                {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer me" } : {})}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent"
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </figcaption>
-    </figure>
-  );
-}
+const A = "text-accent underline-offset-4 hover:underline";
 
 export function About() {
   return (
     <Section id="about">
       <SectionHeader title="Who is behind py2verilog" link="Read the license" href={DOCS.license} />
-      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-12">
-      <AuthorCard />
-      <div className="max-w-[720px] space-y-4 text-[0.95rem] leading-[1.8] text-fg-2">
-        <p>
-          py2verilog is written and maintained by Antonios Saliba as an independent open-source project. All of it is{" "}
-          <a href={DOCS.license} target="_blank" rel="noreferrer" className="text-accent underline-offset-4 hover:underline">
-            MIT licensed
-          </a>
-          . There is no paid edition, no hosted tier and nothing locked behind a sign-up.
-        </p>
-        <p>
-          It is built from scratch in plain Python, with no dependencies, and every change is checked against the same
-          open-source simulators and synthesis tools that hardware engineers use every day.
-        </p>
-        <p>
-          There is nothing to sell you. The compiler collects nothing, makes no network requests and runs entirely on
-          your computer. The technical details (how it works, what Python it accepts and how to contribute) are all on{" "}
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-accent underline-offset-4 hover:underline">
-            GitHub
-          </a>
-          .
-        </p>
-      </div>
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center lg:gap-12">
+        <div className="flex items-center gap-6 sm:gap-8">
+          <img
+            src={AUTHOR.photo}
+            alt={`Portrait of ${AUTHOR.name}`}
+            width={160}
+            height={160}
+            loading="lazy"
+            decoding="async"
+            className="size-28 shrink-0 rounded-full border border-line bg-surface object-cover object-top sm:size-40"
+          />
+          <div className="min-w-0">
+            <p className="eyebrow text-sea">Built by</p>
+            <h3 className="mt-2 text-[30px] leading-[1.1] font-semibold tracking-[-0.02em] sm:text-[38px]">{AUTHOR.name}</h3>
+            <p className="mt-2 text-[15px] text-muted">{AUTHOR.role}</p>
+          </div>
+        </div>
+        <div>
+          <div className="max-w-xl space-y-4 text-[0.95rem] leading-[1.8] text-fg-2">
+            <p>
+              py2verilog is an independent open-source project, all of it{" "}
+              <a href={DOCS.license} target="_blank" rel="noreferrer" className={A}>
+                MIT licensed
+              </a>
+              . There is no paid edition, no hosted tier and nothing locked behind a sign-up.
+            </p>
+            <p>
+              It is built from scratch in plain Python, collects nothing and runs entirely on your computer. The compiler, the
+              documentation and the examples are all in one repository; issues and pull requests are welcome.
+            </p>
+          </div>
+          <LinkButton href={REPO_URL} target="_blank" rel="noreferrer" className="mt-6">
+            <IconGithub /> ajsaliba/Verilog-Compiler on GitHub
+          </LinkButton>
+          <ul aria-label={`${AUTHOR.name} elsewhere`} className="mt-8 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {AUTHOR.socials.map(({ icon: Icon, label, handle, url }) => (
+              <li key={label} className="bg-card">
+                <a href={url} target="_blank" rel="noreferrer me" className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-hover">
+                  <Icon className="size-5 text-fg transition-colors group-hover:text-accent" />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold">{label}</span>
+                    <span className="block truncate text-[13px] text-muted">{handle}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </Section>
   );

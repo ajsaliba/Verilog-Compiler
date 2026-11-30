@@ -9,9 +9,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ### Added
 
-- **Author card on the website**: the *Who is behind py2verilog* section now shows
-  Antonios Saliba's photo and name, with links to GitHub, LinkedIn, YouTube, LeetCode,
-  Linktree, the personal website and email.
+- **Built by section on the website**: *Who is behind py2verilog* now matches the SILIQON
+  site: Antonios Saliba's round portrait, name and role, a repository button and a grid of
+  links (GitHub, LinkedIn, YouTube, LeetCode, Linktree, portfolio). The footer credits the
+  author and links the repository.
+- **Link check for the website**: `web/test/links.test.ts` fails if a page, folder, README
+  heading, issue template or example the site links to no longer exists on `main`.
 
 ## [0.2.0] - 2026-10-21
 
