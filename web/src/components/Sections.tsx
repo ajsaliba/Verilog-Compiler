@@ -10,13 +10,19 @@ import {
   IconBranch,
   IconBug,
   IconChip,
+  IconCode,
   IconEye,
   IconFeather,
   IconFile,
   IconGithub,
+  IconGlobe,
+  IconLinkedin,
+  IconLinktree,
+  IconMail,
   IconMonitor,
   IconPlay,
   IconShield,
+  IconYoutube,
   LinkButton,
   Magnetic,
   SectionHeader,
@@ -302,10 +308,64 @@ export function Links() {
 
 /* --- Who is behind it ----------------------------------------------------------- */
 
+const AUTHOR = {
+  name: "Antonios Saliba",
+  role: "Computer Engineering student at LAU and software developer",
+  photo: "/antonios-saliba.webp",
+};
+
+const SOCIALS = [
+  { icon: IconGithub, label: "GitHub", href: "https://github.com/ajsaliba" },
+  { icon: IconLinkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/antonios-saliba-070a19299/" },
+  { icon: IconYoutube, label: "YouTube", href: "https://www.youtube.com/@antoniosjsaliba" },
+  { icon: IconCode, label: "LeetCode", href: "https://leetcode.com/u/AntoniosSaliba/" },
+  { icon: IconCode, label: "LeetCode (2)", href: "https://leetcode.com/u/antoniosaliba/" },
+  { icon: IconLinktree, label: "Linktree", href: "https://linktr.ee/antoniossaliba" },
+  { icon: IconGlobe, label: "Website", href: "https://personal-website.ajsaliba.workers.dev" },
+  { icon: IconMail, label: "Email", href: "mailto:antoniosjsaliba@gmail.com" },
+];
+
+function AuthorCard() {
+  return (
+    <figure data-spotlight className={cx(CARD, "spot-border overflow-hidden shadow-sm")}>
+      <img
+        src={AUTHOR.photo}
+        alt={`Portrait of ${AUTHOR.name}`}
+        width={920}
+        height={1150}
+        loading="lazy"
+        decoding="async"
+        className="aspect-[4/5] w-full object-cover max-md:aspect-square"
+      />
+      <figcaption className="p-[18px]">
+        <p className="text-[11px] font-semibold tracking-[0.06em] text-sea uppercase">Built by</p>
+        <p className="mt-1 text-lg font-semibold tracking-[-0.02em]">{AUTHOR.name}</p>
+        <p className="mt-1 text-[13px] leading-[1.6] text-muted">{AUTHOR.role}</p>
+        <ul aria-label={`${AUTHOR.name} online`} className="mt-4 flex flex-wrap gap-1.5">
+          {SOCIALS.map(({ icon: Icon, label, href }) => (
+            <li key={href}>
+              <a
+                href={href}
+                {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer me" } : {})}
+                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent"
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function About() {
   return (
     <Section id="about">
       <SectionHeader title="Who is behind py2verilog" link="Read the license" href={DOCS.license} />
+      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-12">
+      <AuthorCard />
       <div className="max-w-[720px] space-y-4 text-[0.95rem] leading-[1.8] text-fg-2">
         <p>
           py2verilog is written and maintained by Antonios Saliba as an independent open-source project. All of it is{" "}
@@ -326,6 +386,7 @@ export function About() {
           </a>
           .
         </p>
+      </div>
       </div>
     </Section>
   );

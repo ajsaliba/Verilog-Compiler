@@ -7,6 +7,12 @@ as its git tag message and GitHub release notes (`scripts/release_notes.py`).
 
 ## [Unreleased]
 
+### Added
+
+- **Author card on the website**: the *Who is behind py2verilog* section now shows
+  Antonios Saliba's photo and name, with links to GitHub, LinkedIn, YouTube, LeetCode,
+  Linktree, the personal website and email.
+
 ## [0.2.0] - 2026-10-21
 
 FPGA-ready designs (ROM tables, parameters, vendor primitives, several clock domains,

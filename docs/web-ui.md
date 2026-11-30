@@ -31,7 +31,7 @@ centred column, aligned with the header and footer, holding Quick Start (a tabbe
 install block), the playground, What It Does (six cards), Works With Everything (boards,
 FPGA families and tools), Examples (four cards that open in the playground), a five-cell
 link row (support, documentation, GitHub, contributing, changelog), Who is behind
-py2verilog, and a closing *Pull up a bench* invitation. Every technical detail (the
+py2verilog (the author's photo, name and social links beside a short note), and a closing *Pull up a bench* invitation. Every technical detail (the
 language mapping, the compiler pipeline, the full list of peripherals) links to the
 repository rather than being repeated on the page. `index.html` carries
 Open Graph and Twitter tags, so a shared link previews with `public/og.png`.
