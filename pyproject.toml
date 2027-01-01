@@ -23,7 +23,9 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10"]
+# Ruff and mypy are pinned: a new release can flag existing code and fail CI on every PR.
+# Dependabot (the dev-tools group) proposes upgrades.
+dev = ["pytest>=8", "pytest-cov>=5", "ruff==0.17.8", "mypy==2.5.0"]
 
 [project.scripts]
 py2verilog = "py2verilog.cli:main"
