@@ -19,5 +19,5 @@ jobs:
       - uses: actions/checkout@v7
       - uses: crazy-max/ghaction-github-labeler@v7
         with:
-          yaml-file: .github/labels.yml
+          files: .github/labels.yml
           skip-delete: true
