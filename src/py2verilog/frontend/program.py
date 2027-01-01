@@ -334,9 +334,12 @@ class Program:
                 return self.aliases[node.id]
             if node.id in DSL_NAMES and node.id not in self.constants:
                 return node.id
-        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-            if node.value.id in self.module_aliases:
-                return node.attr
+        elif (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id in self.module_aliases
+        ):
+            return node.attr
         return None
 
     def dsl_or_name(self, node: ast.expr) -> str | None:
