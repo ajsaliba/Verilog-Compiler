@@ -29,6 +29,8 @@ git diff tests/golden                       # ...and review every changed line
   `examples/` and `tests/fixtures/`, simulate it against the IR reference model
   in Icarus, and fail on any mismatch. New language features should appear in one of
   those files.
+- **Ruff and mypy** are pinned in `pyproject.toml`, so CI and your machine agree. Dependabot
+  proposes upgrades; rerun `pip install -e ".[dev]"` after one merges.
 - Bugs in expression sizing get a regression case in `tests/fixtures/width_torture.py`.
 - **Schematics** (`py2verilog viz`) are checked by `tests/test_viz.py` for every example
   and fixture. After a change under `src/py2verilog/viz/`, regenerate the images in
